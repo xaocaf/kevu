@@ -1,0 +1,4 @@
+Flask
+pywebview[qt]
+cryptography>=42
+argon2-cffi>=23
