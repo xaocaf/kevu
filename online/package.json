@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:cross": "bash scripts/cross-test.sh"
   },
   "dependencies": {
     "hash-wasm": "4.13.0"

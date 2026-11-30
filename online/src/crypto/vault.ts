@@ -118,7 +118,7 @@ export async function encrypt(plaintext: string, password: string, opts: Encrypt
     const back = b64Unwrap(token);
     const same = back.length === blob.length && back.every((b, i) => b === blob[i]);
     const check = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce, additionalData: header, tagLength: 128 }, key, back.subarray(HEADER_LEN)));
-    if (!same || new TextDecoder().decode(check) !== plaintext) throw new CorruptVault('encryption check failed');
+    if (!same || new TextDecoder('utf-8', { ignoreBOM: true }).decode(check) !== plaintext) throw new CorruptVault('encryption check failed');
   }
   return token;
 }
