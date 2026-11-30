@@ -24,6 +24,14 @@ the vault lives in `saved_files/` until you pick another folder in settings.
 - file and folder names are validated so nothing can escape the vault folder.
 - vaults saved by older builds still open. they are backed up and upgraded to the current file format the first time you unlock.
 
+## tests
+
+```bash
+env/bin/python -m unittest discover -s tests -t .
+```
+
+they check the file format against `../test-vectors/` and the vault logic (folders, items, trash, master password, upgrades).
+
 ## structure
 
 ```
