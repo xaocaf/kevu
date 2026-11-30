@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { environmentProblem, showFatal } from '../ui/fatal';
+import { watchStalledAnimations } from '../ui/settle';
 
 let started = false;
 
@@ -13,6 +14,7 @@ export default function KevuApp() {
   useEffect(() => {
     if (started) return;
     started = true;
+    watchStalledAnimations();
 
     const problem = environmentProblem();
     if (problem) {

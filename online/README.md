@@ -43,6 +43,7 @@ npm run test:cross # python <-> typescript (needs the offline virtualenv)
 ## if you see a blank page
 
 - open it from `http://localhost:3000` (dev), `http://localhost:4173` (preview) or your https address. do not double-click `out/index.html`.
+- screens fade in with css animations. if a browser stops advancing animations (a hidden or throttled tab), kevu notices and finishes them, so the page can't stay invisible.
 - a browser with site data blocked or in private mode may not allow the storage kevu needs. kevu shows a message when it can't start.
 
 ## differences from offline
