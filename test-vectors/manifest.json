@@ -1,0 +1,635 @@
+{
+  "about": "Throwaway fixtures. Every password here is public and protects nothing. See docs/FORMAT.md.",
+  "wrongPassword": "definitely not the password",
+  "vaults": [
+    {
+      "file": "vaults/basic-fast.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}",
+      "kind": "kevu",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Example Mail",
+          "username": "alice@example.com",
+          "password": "Tr0ub4dor&3-demo",
+          "website": "mail.example.com",
+          "note": "line one\nline two",
+          "category": "email",
+          "favorite": true,
+          "order": {
+            "fav": 0,
+            "cat": 1
+          },
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50001",
+          "updated": 1700000001
+        },
+        {
+          "title": "Home Wi-Fi",
+          "username": "",
+          "password": "correct-horse-staple",
+          "website": "",
+          "note": "",
+          "category": "wifi",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50002",
+          "updated": 1700000002
+        },
+        {
+          "title": "Old account",
+          "username": "bob",
+          "password": "pw-old-1",
+          "website": "",
+          "note": "",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 1700001000,
+          "id": "a0b1c2d3e4f50003",
+          "updated": 1700001000
+        }
+      ],
+      "note": "two live items and one in the trash"
+    },
+    {
+      "file": "vaults/empty.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "{\"kevu\": 1, \"logins\": []}",
+      "kind": "kevu",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [],
+      "note": "no items"
+    },
+    {
+      "file": "vaults/unicode.vault",
+      "password": "pässwörd ✓ 🔑 пароль",
+      "plaintext": "{\"kevu\": 1, \"logins\": [{\"title\": \"Café ☕ 日本語\", \"username\": \"użytkownik@пример.рф\", \"password\": \"pässwörd ✓ 🔑 密码\", \"website\": \"例え.jp\", \"note\": \"emoji 👩‍👩‍👧‍👦 combining é rtl שלום مرحبا\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50004\", \"updated\": 1700000004}, {\"title\": \"  padded title kept inside  \", \"username\": \"\", \"password\": \"x\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50005\", \"updated\": 1700000005}]}",
+      "kind": "kevu",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Café ☕ 日本語",
+          "username": "użytkownik@пример.рф",
+          "password": "pässwörd ✓ 🔑 密码",
+          "website": "例え.jp",
+          "note": "emoji 👩‍👩‍👧‍👦 combining é rtl שלום مرحبا",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50004",
+          "updated": 1700000004
+        },
+        {
+          "title": "padded title kept inside",
+          "username": "",
+          "password": "x",
+          "website": "",
+          "note": "",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50005",
+          "updated": 1700000005
+        }
+      ],
+      "note": "non-ascii password and content; titles are trimmed on read; the password is not normalized"
+    },
+    {
+      "file": "vaults/custom-params.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}",
+      "kind": "kevu",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 3,
+        "m": 1024,
+        "p": 2
+      },
+      "logins": [
+        {
+          "title": "Example Mail",
+          "username": "alice@example.com",
+          "password": "Tr0ub4dor&3-demo",
+          "website": "mail.example.com",
+          "note": "line one\nline two",
+          "category": "email",
+          "favorite": true,
+          "order": {
+            "fav": 0,
+            "cat": 1
+          },
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50001",
+          "updated": 1700000001
+        },
+        {
+          "title": "Home Wi-Fi",
+          "username": "",
+          "password": "correct-horse-staple",
+          "website": "",
+          "note": "",
+          "category": "wifi",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50002",
+          "updated": 1700000002
+        },
+        {
+          "title": "Old account",
+          "username": "bob",
+          "password": "pw-old-1",
+          "website": "",
+          "note": "",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 1700001000,
+          "id": "a0b1c2d3e4f50003",
+          "updated": 1700001000
+        }
+      ],
+      "note": "t=3 m=1024 p=2: parameters come from the header"
+    },
+    {
+      "file": "vaults/production-params.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}",
+      "kind": "kevu",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 4,
+        "m": 262144,
+        "p": 4
+      },
+      "logins": [
+        {
+          "title": "Example Mail",
+          "username": "alice@example.com",
+          "password": "Tr0ub4dor&3-demo",
+          "website": "mail.example.com",
+          "note": "line one\nline two",
+          "category": "email",
+          "favorite": true,
+          "order": {
+            "fav": 0,
+            "cat": 1
+          },
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50001",
+          "updated": 1700000001
+        },
+        {
+          "title": "Home Wi-Fi",
+          "username": "",
+          "password": "correct-horse-staple",
+          "website": "",
+          "note": "",
+          "category": "wifi",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50002",
+          "updated": 1700000002
+        },
+        {
+          "title": "Old account",
+          "username": "bob",
+          "password": "pw-old-1",
+          "website": "",
+          "note": "",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 1700001000,
+          "id": "a0b1c2d3e4f50003",
+          "updated": 1700001000
+        }
+      ],
+      "note": "the defaults the apps write: t=4 m=262144 p=4"
+    },
+    {
+      "file": "vaults/legacy-magic.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}",
+      "kind": "kevu",
+      "magic": "LUVLT1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Example Mail",
+          "username": "alice@example.com",
+          "password": "Tr0ub4dor&3-demo",
+          "website": "mail.example.com",
+          "note": "line one\nline two",
+          "category": "email",
+          "favorite": true,
+          "order": {
+            "fav": 0,
+            "cat": 1
+          },
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50001",
+          "updated": 1700000001
+        },
+        {
+          "title": "Home Wi-Fi",
+          "username": "",
+          "password": "correct-horse-staple",
+          "website": "",
+          "note": "",
+          "category": "wifi",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50002",
+          "updated": 1700000002
+        },
+        {
+          "title": "Old account",
+          "username": "bob",
+          "password": "pw-old-1",
+          "website": "",
+          "note": "",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 1700001000,
+          "id": "a0b1c2d3e4f50003",
+          "updated": 1700001000
+        }
+      ],
+      "note": "header magic of older builds"
+    },
+    {
+      "file": "vaults/crlf.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}",
+      "kind": "kevu",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Example Mail",
+          "username": "alice@example.com",
+          "password": "Tr0ub4dor&3-demo",
+          "website": "mail.example.com",
+          "note": "line one\nline two",
+          "category": "email",
+          "favorite": true,
+          "order": {
+            "fav": 0,
+            "cat": 1
+          },
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50001",
+          "updated": 1700000001
+        },
+        {
+          "title": "Home Wi-Fi",
+          "username": "",
+          "password": "correct-horse-staple",
+          "website": "",
+          "note": "",
+          "category": "wifi",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50002",
+          "updated": 1700000002
+        },
+        {
+          "title": "Old account",
+          "username": "bob",
+          "password": "pw-old-1",
+          "website": "",
+          "note": "",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 1700001000,
+          "id": "a0b1c2d3e4f50003",
+          "updated": 1700001000
+        }
+      ],
+      "note": "CRLF line breaks"
+    },
+    {
+      "file": "vaults/trailing-newline.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}",
+      "kind": "kevu",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Example Mail",
+          "username": "alice@example.com",
+          "password": "Tr0ub4dor&3-demo",
+          "website": "mail.example.com",
+          "note": "line one\nline two",
+          "category": "email",
+          "favorite": true,
+          "order": {
+            "fav": 0,
+            "cat": 1
+          },
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50001",
+          "updated": 1700000001
+        },
+        {
+          "title": "Home Wi-Fi",
+          "username": "",
+          "password": "correct-horse-staple",
+          "website": "",
+          "note": "",
+          "category": "wifi",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50002",
+          "updated": 1700000002
+        },
+        {
+          "title": "Old account",
+          "username": "bob",
+          "password": "pw-old-1",
+          "website": "",
+          "note": "",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 1700001000,
+          "id": "a0b1c2d3e4f50003",
+          "updated": 1700001000
+        }
+      ],
+      "note": "trailing newline"
+    },
+    {
+      "file": "vaults/single-line.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}",
+      "kind": "kevu",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Example Mail",
+          "username": "alice@example.com",
+          "password": "Tr0ub4dor&3-demo",
+          "website": "mail.example.com",
+          "note": "line one\nline two",
+          "category": "email",
+          "favorite": true,
+          "order": {
+            "fav": 0,
+            "cat": 1
+          },
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50001",
+          "updated": 1700000001
+        },
+        {
+          "title": "Home Wi-Fi",
+          "username": "",
+          "password": "correct-horse-staple",
+          "website": "",
+          "note": "",
+          "category": "wifi",
+          "favorite": false,
+          "order": {},
+          "deleted": 0,
+          "id": "a0b1c2d3e4f50002",
+          "updated": 1700000002
+        },
+        {
+          "title": "Old account",
+          "username": "bob",
+          "password": "pw-old-1",
+          "website": "",
+          "note": "",
+          "category": "",
+          "favorite": false,
+          "order": {},
+          "deleted": 1700001000,
+          "id": "a0b1c2d3e4f50003",
+          "updated": 1700001000
+        }
+      ],
+      "note": "no line wrapping"
+    },
+    {
+      "file": "vaults/legacy-text.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "remember: the safe code is 1234\nsecond line",
+      "kind": "text",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Saved notes",
+          "note": "remember: the safe code is 1234\nsecond line"
+        }
+      ],
+      "note": "plaintext that is not kevu json becomes one note"
+    },
+    {
+      "file": "vaults/legacy-text-base64.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "cmVtZW1iZXI6IHRoZSBzYWZlIGNvZGUgaXMgMTIzNApzZWNvbmQgbGluZQ==",
+      "kind": "text",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Saved notes",
+          "note": "remember: the safe code is 1234\nsecond line"
+        }
+      ],
+      "note": "base64 plaintext is decoded into the note"
+    },
+    {
+      "file": "vaults/bom-plaintext.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "﻿{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}",
+      "kind": "text",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [
+        {
+          "title": "Saved notes",
+          "note": "﻿{\"kevu\": 1, \"logins\": [{\"title\": \"Example Mail\", \"username\": \"alice@example.com\", \"password\": \"Tr0ub4dor&3-demo\", \"website\": \"mail.example.com\", \"note\": \"line one\\nline two\", \"category\": \"email\", \"favorite\": true, \"order\": {\"fav\": 0, \"cat\": 1}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50001\", \"updated\": 1700000001}, {\"title\": \"Home Wi-Fi\", \"username\": \"\", \"password\": \"correct-horse-staple\", \"website\": \"\", \"note\": \"\", \"category\": \"wifi\", \"favorite\": false, \"order\": {}, \"deleted\": 0, \"id\": \"a0b1c2d3e4f50002\", \"updated\": 1700000002}, {\"title\": \"Old account\", \"username\": \"bob\", \"password\": \"pw-old-1\", \"website\": \"\", \"note\": \"\", \"category\": \"\", \"favorite\": false, \"order\": {}, \"deleted\": 1700001000, \"id\": \"a0b1c2d3e4f50003\", \"updated\": 1700001000}]}"
+        }
+      ],
+      "note": "a leading BOM is kept, so this is not kevu json"
+    },
+    {
+      "file": "vaults/legacy-empty-text.vault",
+      "password": "correct horse battery staple (test)",
+      "plaintext": "",
+      "kind": "text",
+      "magic": "KEVUV1",
+      "params": {
+        "t": 1,
+        "m": 64,
+        "p": 1
+      },
+      "logins": [],
+      "note": "empty plaintext gives an empty folder"
+    }
+  ],
+  "invalid": [
+    {
+      "file": "vaults/bad-magic.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "magic is neither KEVUV1 nor LUVLT1"
+    },
+    {
+      "file": "vaults/bad-version.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "version 2"
+    },
+    {
+      "file": "vaults/bad-algorithm.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "algorithm 2"
+    },
+    {
+      "file": "vaults/range-time-0.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "t = 0"
+    },
+    {
+      "file": "vaults/range-time-65.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "t = 65"
+    },
+    {
+      "file": "vaults/range-memory-7.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "m = 7 KiB"
+    },
+    {
+      "file": "vaults/range-memory-over.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "m = 4 GiB + 1 KiB"
+    },
+    {
+      "file": "vaults/range-parallelism-0.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "p = 0"
+    },
+    {
+      "file": "vaults/range-parallelism-65.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "p = 65"
+    },
+    {
+      "file": "vaults/truncated.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "shorter than header plus tag"
+    },
+    {
+      "file": "vaults/not-base64.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "contains a character outside the base64 alphabet"
+    },
+    {
+      "file": "vaults/bad-padding.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "corrupt",
+      "note": "base64 with broken padding"
+    },
+    {
+      "file": "vaults/tampered-ciphertext.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "wrong_password",
+      "note": "last byte (tag) changed"
+    },
+    {
+      "file": "vaults/tampered-body.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "wrong_password",
+      "note": "a ciphertext byte changed"
+    },
+    {
+      "file": "vaults/tampered-salt.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "wrong_password",
+      "note": "salt changed, so the key and the AAD differ"
+    },
+    {
+      "file": "vaults/tampered-nonce.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "wrong_password",
+      "note": "nonce changed"
+    },
+    {
+      "file": "vaults/tampered-cost.vault",
+      "password": "correct horse battery staple (test)",
+      "error": "wrong_password",
+      "note": "t changed within limits, so the AAD and key differ"
+    }
+  ]
+}

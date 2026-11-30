@@ -1,0 +1,18 @@
+# test vectors
+
+fixtures for the kevu file format (`docs/FORMAT.md`), shared by the offline and online tests.
+
+**every password in this folder is a public throwaway value. the vaults protect nothing. never put a real vault here.**
+
+- `vaults/` encrypted files. `manifest.json` lists each one with its password, the exact plaintext it must decrypt to, and what it must parse to.
+- `manifest.json` `vaults` must all decrypt. `invalid` must all be refused: `corrupt` for a bad file, `wrong_password` for a file that fails authentication.
+- `tools/generate.py` rebuilds the files. only run it when the format changes, because the committed files are the fixtures.
+- `tools/cross.py` is the Python half of `online/scripts/cross-test.sh`.
+
+run the tests:
+
+```bash
+offline/env/bin/python -m unittest discover -s offline/tests   # offline
+cd online && npm test                                          # online
+online/scripts/cross-test.sh                                   # python <-> typescript
+```
