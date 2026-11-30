@@ -12,7 +12,7 @@ fixtures for the kevu file format (`docs/FORMAT.md`), shared by the offline and 
 run the tests:
 
 ```bash
-offline/env/bin/python -m unittest discover -s offline/tests   # offline
-cd online && npm test                                          # online
+(cd offline && env/bin/python -m unittest discover -s tests -t .)   # offline
+(cd online && npm test)                                              # online
 online/scripts/cross-test.sh                                   # python <-> typescript
 ```
