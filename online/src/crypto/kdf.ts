@@ -27,7 +27,7 @@ interface Reply { key?: Uint8Array; error?: string }
 /** Runs the derivation in a throwaway worker so the page stays responsive and the 256 MiB of wasm memory is released afterwards. */
 export const deriveInWorker: Deriver = (password, salt, params) =>
   new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./argon.worker.ts', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./argon.worker.ts', import.meta.url));
     const finish = () => worker.terminate();
     worker.onmessage = (ev: MessageEvent<Reply>) => {
       finish();

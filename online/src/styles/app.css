@@ -913,3 +913,7 @@ body.dragging [data-tip]::after { display: none; }
 @media (max-width: 1080px) and (min-width: 760px) {
   .dev-tag { font-size: 10px; }
 }
+
+#app:empty { min-height: 100vh; display: grid; place-items: center; }
+#app:empty::after { content: "Loading…"; color: var(--muted); font-size: 14px; }
+.boot-note { margin: 24px; text-align: center; color: var(--muted); }
