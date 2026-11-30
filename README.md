@@ -19,6 +19,10 @@ a vault made by one version opens in the other. the format is described in [`doc
 
 see each version's readme for details.
 
+## contributing
+
+branches, commit prefixes and the rules for changing the file format are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## author
 
 [@xaocaf](https://xaocaf.github.io)
