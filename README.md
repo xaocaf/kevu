@@ -1,37 +1,23 @@
 # kevu
 
-a local password manager. one master password opens everything. nothing leaves your computer.
+<img src="offline/gui/static/kevu-mark.svg" width="56" alt="kevu">
 
-## run
+a password manager in two versions that share one encrypted file format.
 
-```bash
-python3 -m venv env
-env/bin/pip install -r requirements.txt
-env/bin/python main.py
-```
+| version | what it is | folder |
+|---|---|---|
+| offline | desktop app (python + qt window). vaults are files on your disk. | [`offline/`](offline) |
+| online | web app (typescript, deployable on vercel). everything is encrypted in your browser. | [`online/`](online) |
 
-the vault lives in `saved_files/` until you pick another folder in settings.
+a vault made by one version opens in the other. the format is described in [`docs/FORMAT.md`](docs/FORMAT.md) and checked against the shared fixtures in [`test-vectors/`](test-vectors).
 
-## how it stays secure
+## security in short
 
-- every folder is its own file, encrypted with aes-256-gcm. the key comes from your master password using argon2id (256 mb, 4 passes), with a random salt and nonce per save.
-- the file header is authenticated, so any change to the file or a wrong password fails to open instead of giving bad data.
+- aes-256-gcm with a key from argon2id (256 mb, 4 passes) and a random salt and nonce per save.
 - no master password is stored anywhere. forget it and the data cannot be recovered.
-- minimum master password length is 8 characters.
-- saves are checked by decrypting them again first, then written atomically so a crash cannot corrupt a vault.
-- the vault locks itself after 1, 5 or 15 idle minutes and wipes decrypted data from memory.
-- the app runs fully offline. it serves its ui only to its own window, every request needs a per-session token, and a strict content security policy blocks outside scripts and connections.
-- file and folder names are validated so nothing can escape the vault folder.
-- vaults saved by older builds still open. they are backed up and upgraded to the current file format the first time you unlock.
+- encryption and decryption happen only on your device. the online version never sends a password, key or plaintext to a server.
 
-## structure
-
-```
-main.py          entry point, flask routes, window setup
-core/crypto.py   encryption and the vault file format
-core/store.py    folders, items, trash, auto-lock
-gui/             html, css, js
-```
+see each version's readme for details.
 
 ## author
 
