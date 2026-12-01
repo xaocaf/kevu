@@ -1,11 +1,36 @@
+# python
 __pycache__/
 *.pyc
+.pytest_cache/
 env/
 venv/
 .venv/
+
+# node / next.js
 node_modules/
 .next/
+out/
 dist/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+
+# vercel and secrets
 .vercel/
-.env*
+.env
+.env.*
+
+# real vaults and their side folders. never commit these.
 saved_files/
+.trash/
+.backups/
+.kevu-order.json
+
+# editors and operating system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.log
