@@ -23,6 +23,10 @@ see each version's readme for details.
 
 branches, commit prefixes and the rules for changing the file format are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+## license
+
+MIT, see [`LICENSE`](LICENSE). use it, change it, share it.
+
 ## author
 
 [@xaocaf](https://xaocaf.github.io)
