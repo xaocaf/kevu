@@ -57,6 +57,8 @@ function api(opts: {
       uploads.push(...files);
       return {};
     },
+    purgeHistory: async () => {},
+    deleteVault: async () => {},
   };
 }
 

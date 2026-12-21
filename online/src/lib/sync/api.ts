@@ -41,6 +41,8 @@ export interface SyncApi {
   listFiles(token: string): Promise<CloudFileInfo[]>;
   downloadFile(token: string, fileId: string, revision: number): Promise<CloudFileVersion>;
   uploadFiles(token: string, files: CloudUpload[]): Promise<Record<string, number>>;
+  purgeHistory(token: string, vaultId: string, accessSecret: string): Promise<void>;
+  deleteVault(token: string, vaultId: string, accessSecret: string): Promise<void>;
 }
 
 export class HttpSyncApi implements SyncApi {
@@ -94,5 +96,13 @@ export class HttpSyncApi implements SyncApi {
     }
     const data = await this.post('/api/file/batch', { files }, token);
     return data['revisions'] as Record<string, number>;
+  }
+
+  async purgeHistory(token: string, vaultId: string, accessSecret: string): Promise<void> {
+    await this.post('/api/vault/purge', { vaultId, accessSecret }, token);
+  }
+
+  async deleteVault(token: string, vaultId: string, accessSecret: string): Promise<void> {
+    await this.post('/api/vault/delete', { vaultId, accessSecret }, token);
   }
 }

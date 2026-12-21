@@ -19,6 +19,8 @@ function fakeApi(overrides: Partial<SyncApi> = {}): SyncApi & { calls: Array<{ p
     listFiles: async () => [],
     downloadFile: async () => ({ revision: 1, ciphertext: 'QQ==', deleted: false }),
     uploadFiles: async () => ({}),
+    purgeHistory: async () => {},
+    deleteVault: async () => {},
     ...overrides,
   };
 }

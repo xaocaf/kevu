@@ -2,7 +2,7 @@ import type { Backend } from '../core/backend';
 import type { ApiResult, DeletedFolder, FolderInfo, Item, Settings } from '../core/types';
 import { configureDnd, deferRender, isDragging, sortable } from './dnd';
 import { h, ib, icon, type Ev, type Kid } from './dom';
-import { syncPanel } from './sync';
+import { syncPanel, syncAfterPasswordChange } from './sync';
 import { SYNC_URL } from '../lib/sync/config';
 import { byRank, catById, categoryOf, CATS, generate, now, plural, ranked, weakness, when } from './util';
 
@@ -1022,12 +1022,21 @@ function settingsPage(): HTMLElement {
       const formEl = e.currentTarget as unknown as HTMLFormElement;
       const cur = $input('#m-cur').value, n1 = $input('#m-new').value, n2 = $input('#m-new2').value;
       if (n1 !== n2) { toast("The two new passwords don't match."); return; }
+      const phrase = document.querySelector<HTMLInputElement>('#m-sync-phrase')?.value ?? '';
       const data = await act('master', { current: cur, new: n1 }, 'Master password changed.', submit);
-      if (data?.ok) formEl.reset();
+      if (data?.ok) {
+        if (phrase.trim()) {
+          const synced = await syncAfterPasswordChange(phrase);
+          if (synced === 'offline') toast('Master changed here. Cloud files will update when you are online.');
+          else if (synced !== 'ok') toast('Master changed here, but the cloud update needs your sync phrase.');
+        }
+        formEl.reset();
+      }
     },
   }, pwField('m-cur', 'Current master password', 'current-password'),
     pwField('m-new', 'New master password', 'new-password'),
     pwField('m-new2', 'New master password again', 'new-password'),
+    h('input', { class: 'field', id: 'm-sync-phrase', type: 'text', 'aria-label': 'Sync phrase for cloud update', placeholder: 'Sync phrase, if cloud sync is on', autocomplete: 'off', spellcheck: 'false' }),
     h('div', { class: 'form-actions' }, submit));
 
   const group = (title: string, text: string | null, ...body: Kid[]) => h('section', { class: 'set' },

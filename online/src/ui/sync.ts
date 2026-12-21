@@ -9,6 +9,7 @@ import { IdbDeviceStore } from '../lib/sync/deviceStore';
 import { handleSyncError, listSyncDevices, revokeSyncDevice } from '../lib/sync/devices';
 import { syncOnce } from '../lib/sync/engine';
 import { createVaultOnDevice, forgetDevice, joinVaultOnDevice } from '../lib/sync/session';
+import { deleteCloudVault, rotateSyncVault, syncAfterMasterChange } from '../lib/sync/rotation';
 import { IdbSyncStateStore } from '../lib/sync/state';
 
 type Mode = 'off' | 'new' | 'connect' | 'on';
@@ -143,6 +144,52 @@ async function syncNow(cloudPassword?: string): Promise<void> {
   }
 }
 
+async function rotate(currentPhrase: string): Promise<void> {
+  const device = await deviceStore.get();
+  if (!device) return;
+  ui.busy = true; ui.error = ''; paint();
+  try {
+    const next = await rotateSyncVault({
+      api, device, deviceStore, stateStore, storage: backend.storage, phrase: currentPhrase.trim(),
+    });
+    ui.mode = 'new'; ui.phrase = next.phrase; ui.saved = false;
+    ui.message = 'New phrase. Save it now; the old one no longer works.';
+  } catch {
+    ui.error = 'Rotation failed. The old vault is still complete.';
+  } finally {
+    ui.busy = false; paint();
+  }
+}
+
+async function deleteCloud(currentPhrase: string): Promise<void> {
+  const device = await deviceStore.get();
+  if (!device) return;
+  ui.busy = true; ui.error = ''; paint();
+  try {
+    await deleteCloudVault({ api, device, stateStore, storage: backend.storage, phrase: currentPhrase.trim() });
+    await deviceStore.clear();
+    ui.mode = 'off'; ui.devices = []; ui.message = 'Cloud vault deleted. Local files are unchanged.';
+  } catch {
+    ui.error = 'That phrase did not work. The cloud vault was not deleted.';
+  } finally {
+    ui.busy = false; paint();
+  }
+}
+
+export function isSyncConnected(): boolean {
+  return ui.mode === 'on';
+}
+
+export async function syncAfterPasswordChange(phrase: string): Promise<'ok' | 'offline' | 'error'> {
+  const device = await deviceStore.get();
+  if (!device || !phrase.trim()) return 'error';
+  try {
+    return await syncAfterMasterChange({ api, device, stateStore, storage: backend.storage, phrase: phrase.trim() });
+  } catch {
+    return 'error';
+  }
+}
+
 function phraseBlock(root: HTMLElement): void {
   const code = h('code', { class: 'mono sync-phrase' }, ui.phrase);
   const check = h('input', { type: 'checkbox', id: 'sync-saved' }) as HTMLInputElement;
@@ -212,6 +259,18 @@ function paint(root?: HTMLElement): void {
         h('button', { class: 'btn small', type: 'button', onclick: () => void syncNow() }, 'Sync now'),
         h('button', { class: 'btn quiet small', type: 'button', onclick: () => void disconnect() }, 'Disconnect')),
       h('div', { class: 'sync-devices' }, h('p', { class: 'label' }, 'Devices'), ...deviceRows()),
+      h('form', { class: 'form tight', onsubmit: (e: Event) => {
+        e.preventDefault();
+        void rotate((e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('input')?.value ?? '');
+      } },
+        h('input', { class: 'field', type: 'text', 'aria-label': 'Current sync phrase', placeholder: 'Current sync phrase', autocomplete: 'off', spellcheck: 'false' }),
+        h('button', { class: 'btn small', type: 'submit' }, 'Rotate sync phrase')),
+      h('form', { class: 'form tight', onsubmit: (e: Event) => {
+        e.preventDefault();
+        void deleteCloud((e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('input')?.value ?? '');
+      } },
+        h('input', { class: 'field', type: 'text', 'aria-label': 'Phrase to delete cloud vault', placeholder: 'Phrase to delete cloud vault', autocomplete: 'off', spellcheck: 'false' }),
+        h('button', { class: 'btn quiet small', type: 'submit' }, 'Delete cloud vault')),
     );
     if (ui.needsPassword) {
       panel.append(h('form', { class: 'form tight', onsubmit: (e: Event) => {

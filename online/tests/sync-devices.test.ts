@@ -21,6 +21,8 @@ function api(overrides: Partial<SyncApi> = {}): SyncApi {
     listFiles: async () => [],
     downloadFile: async () => ({ revision: 1, ciphertext: 'QQ==', deleted: false }),
     uploadFiles: async () => ({}),
+    purgeHistory: async () => {},
+    deleteVault: async () => {},
     ...overrides,
   };
 }
