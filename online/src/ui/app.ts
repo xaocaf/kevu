@@ -2,6 +2,8 @@ import type { Backend } from '../core/backend';
 import type { ApiResult, DeletedFolder, FolderInfo, Item, Settings } from '../core/types';
 import { configureDnd, deferRender, isDragging, sortable } from './dnd';
 import { h, ib, icon, type Ev, type Kid } from './dom';
+import { syncPanel } from './sync';
+import { SYNC_URL } from '../lib/sync/config';
 import { byRank, catById, categoryOf, CATS, generate, now, plural, ranked, weakness, when } from './util';
 
 const CLIPBOARD_SECONDS = 30;
@@ -1039,6 +1041,7 @@ function settingsPage(): HTMLElement {
         type: 'button', 'aria-pressed': S.settings.lockMinutes === m ? 'true' : 'false', onclick: () => setLock(m),
       }, plural(m, 'minute'))))),
     group('Master password', 'Opens every folder in your vault.', masterForm),
+    SYNC_URL && group('Cloud sync', 'Optional. Your files are encrypted in this browser before they are sent. The sync phrase cannot recover a forgotten master password.', syncPanel(backend, render)),
     group('Where your vault lives', 'Each folder is kept encrypted in this browser and nowhere else. Export a folder to back it up or move it to another device, and add one you exported before.',
       h('div', { class: 'path' }, icon('folder'), h('span', null, 'This browser')),
       h('div', { class: 'form-actions' },

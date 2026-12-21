@@ -44,8 +44,10 @@ export interface SyncApi {
 }
 
 export class HttpSyncApi implements SyncApi {
+  constructor(private readonly base = '') {}
+
   private async post(path: string, body: unknown, token?: string): Promise<Record<string, unknown>> {
-    const res = await fetch(path, {
+    const res = await fetch(`${this.base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),

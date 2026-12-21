@@ -37,7 +37,7 @@ export class Backend {
   private ready: Promise<void>;
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(private storage: Storage, readonly library: Library) {
+  constructor(readonly storage: Storage, readonly library: Library) {
     this.ready = storage.meta('settings').then((raw) => {
       this.settings = loadSettings(raw);
       this.library.lockAfterSeconds = this.settings.lockMinutes * 60;

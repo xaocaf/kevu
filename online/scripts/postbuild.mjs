@@ -5,8 +5,15 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import nextEnv from '@next/env';
 
 const OUT = fileURLToPath(new URL('../out/', import.meta.url));
+
+// The only outside address the page may talk to. Next.js reads the same variable, also from .env files.
+nextEnv.loadEnvConfig(fileURLToPath(new URL('..', import.meta.url)), false, { info() {}, error: console.error });
+const sync = (process.env.NEXT_PUBLIC_SYNC_URL ?? '').trim();
+const syncOrigin = sync && new URL(sync).origin;
+if (syncOrigin && !/^https:|^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(syncOrigin)) throw new Error('NEXT_PUBLIC_SYNC_URL must be an https address');
 
 function* htmlFiles(dir) {
   for (const name of readdirSync(dir)) {
@@ -37,7 +44,7 @@ for (const file of htmlFiles(OUT)) {
     "style-src 'self'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    ["connect-src 'self'", syncOrigin].filter(Boolean).join(' '),
     "manifest-src 'none'",
     "object-src 'none'",
     "base-uri 'none'",
@@ -50,4 +57,4 @@ for (const file of htmlFiles(OUT)) {
   hashes += found.size;
 }
 if (!pages) throw new Error('no pages found in out/');
-console.log(`content security policy added to ${pages} pages (${hashes} inline scripts allowed by hash)`);
+console.log(`content security policy added to ${pages} pages (${hashes} inline scripts allowed by hash${syncOrigin ? `, sync at ${syncOrigin}` : ', no sync'})`);
