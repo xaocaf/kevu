@@ -14,11 +14,33 @@ export interface DeviceInfo {
   revoked: boolean;
 }
 
+export interface CloudFileInfo {
+  id: string;
+  revision: number;
+  updatedAt: string;
+}
+
+export interface CloudFileVersion {
+  revision: number;
+  ciphertext: string;
+  deleted: boolean;
+}
+
+export interface CloudUpload {
+  fileId: string;
+  baseRevision: number;
+  ciphertext: string;
+  deleted: boolean;
+}
+
 export interface SyncApi {
   createVault(vaultId: string, accessSecret: string): Promise<void>;
   joinVault(vaultId: string, accessSecret: string): Promise<string>;
   listDevices(token: string): Promise<DeviceInfo[]>;
   revokeDevice(token: string, deviceId: string): Promise<void>;
+  listFiles(token: string): Promise<CloudFileInfo[]>;
+  downloadFile(token: string, fileId: string, revision: number): Promise<CloudFileVersion>;
+  uploadFiles(token: string, files: CloudUpload[]): Promise<Record<string, number>>;
 }
 
 export class HttpSyncApi implements SyncApi {
@@ -51,5 +73,24 @@ export class HttpSyncApi implements SyncApi {
 
   async revokeDevice(token: string, deviceId: string): Promise<void> {
     await this.post('/api/device/revoke', { deviceId }, token);
+  }
+
+  async listFiles(token: string): Promise<CloudFileInfo[]> {
+    const data = await this.post('/api/file/list', {}, token);
+    if (!Array.isArray(data['files'])) throw new SyncApiError(500, 'Request failed.');
+    return data['files'] as CloudFileInfo[];
+  }
+
+  async downloadFile(token: string, fileId: string, revision: number): Promise<CloudFileVersion> {
+    return await this.post('/api/file/download', { fileId, revision }, token) as unknown as CloudFileVersion;
+  }
+
+  async uploadFiles(token: string, files: CloudUpload[]): Promise<Record<string, number>> {
+    if (files.length === 1) {
+      const data = await this.post('/api/file/upload', files[0]!, token);
+      return data['revisions'] as Record<string, number>;
+    }
+    const data = await this.post('/api/file/batch', { files }, token);
+    return data['revisions'] as Record<string, number>;
   }
 }

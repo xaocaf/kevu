@@ -16,6 +16,9 @@ function fakeApi(overrides: Partial<SyncApi> = {}): SyncApi & { calls: Array<{ p
     joinVault: async (vaultId, secret) => { calls.push({ path: 'join', vaultId, secret }); return 'fake-token'; },
     listDevices: async () => [],
     revokeDevice: async () => {},
+    listFiles: async () => [],
+    downloadFile: async () => ({ revision: 1, ciphertext: 'QQ==', deleted: false }),
+    uploadFiles: async () => ({}),
     ...overrides,
   };
 }

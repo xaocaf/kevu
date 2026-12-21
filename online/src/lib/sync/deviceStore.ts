@@ -29,7 +29,8 @@ export class MemoryDeviceStore implements DeviceStore {
   }
 }
 
-const DB = 'kevu-sync';
+import { openSyncDb } from './idb';
+
 const STORE = 'device';
 const KEY = 'current';
 
@@ -44,14 +45,7 @@ export class IdbDeviceStore implements DeviceStore {
   private readonly db: Promise<IDBDatabase>;
 
   constructor() {
-    this.db = new Promise((resolve, reject) => {
-      const open = indexedDB.open(DB, 1);
-      open.onupgradeneeded = () => {
-        if (!open.result.objectStoreNames.contains(STORE)) open.result.createObjectStore(STORE, { keyPath: 'key' });
-      };
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error ?? new Error('storage error'));
-    });
+    this.db = openSyncDb();
   }
 
   async get(): Promise<DeviceRecord | null> {
