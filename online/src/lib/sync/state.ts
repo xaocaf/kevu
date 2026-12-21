@@ -8,6 +8,8 @@ export interface SyncedFile {
   fileId: string;
   revision: number;
   ciphertext: string;
+  /** Local folder name this file was last merged with. */
+  localName?: string;
 }
 
 export interface SyncState {
@@ -25,10 +27,10 @@ export function emptyState(): SyncState {
 }
 
 /** Reject rollbacks: a revision lower than the highest one seen is ignored. */
-export function acceptRevision(state: SyncState, fileId: string, revision: number, ciphertext: string): boolean {
+export function acceptRevision(state: SyncState, fileId: string, revision: number, ciphertext: string, localName?: string): boolean {
   const seen = state.files[fileId];
   if (seen && revision < seen.revision) return false;
-  state.files[fileId] = { fileId, revision, ciphertext };
+  state.files[fileId] = { fileId, revision, ciphertext, ...(localName === undefined ? {} : { localName }) };
   return true;
 }
 
