@@ -5,7 +5,7 @@ import { decrypt, encrypt } from '../../crypto/vault';
 import { WrongPassword } from '../../crypto/errors';
 import type { KdfParams } from '../../crypto/kdf';
 import { parsePlaintext, serialize } from '../../core/store';
-import { commitToStorage, type FileRec, type LocalChange, type Op, type Storage } from '../../core/storage';
+import { commitToStorage, freeName, type FileRec, type LocalChange, type Op, type Storage } from '../../core/storage';
 import type { Login } from '../../core/types';
 import { SyncApiError, type SyncApi } from './api';
 import type { DeviceRecord, DeviceStore } from './deviceStore';
@@ -52,12 +52,6 @@ interface Opened {
 const MAX_PASSES = 3;
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 const fromHex = (hex: string) => new Uint8Array(Buffer.from(hex, 'hex'));
-
-function freeName(taken: Set<string>, stem: string): string {
-  let name = stem;
-  for (let n = 2; taken.has(name); n++) name = `${stem} (${n})`;
-  return name;
-}
 
 const localFiles = async (storage: Storage): Promise<Map<string, FileRec>> =>
   new Map((await storage.list('files')).filter((r) => !r.name.startsWith('.')).map((r) => [r.name, r]));

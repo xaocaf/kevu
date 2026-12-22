@@ -149,11 +149,19 @@ export class Backend {
         return this.withState({ file });
       }
       case 'import': {
-        lib.require();
+        // A brand-new vault may start from exported files; they then open with their own master password.
+        if ((await lib.status()) !== 'setup') lib.require();
         const files = Array.isArray(d['files']) ? (d['files'] as { name?: unknown; text?: unknown }[]) : [];
-        let file: string | null = null;
-        for (const f of files) file = await lib.importFile(str(f.name), str(f.text));
-        return this.withState({ file });
+        const added: string[] = [];
+        for (const f of files) {
+          try {
+            added.push(await lib.importFile(str(f.name), str(f.text)));
+          } catch (e) {
+            if (!(e instanceof LibraryError)) throw e;
+          }
+        }
+        if (!added.length) throw new LibraryError(files.length > 1 ? 'None of those are kevu files.' : "That isn't a kevu file.");
+        return this.withState({ file: added.at(-1), added, rejected: files.length - added.length });
       }
       case 'export': {
         const { name, token } = await lib.exportFolder(d['file']);

@@ -12,6 +12,8 @@ export interface DeviceInfo {
   createdAt: string;
   lastSeenAt: string;
   revoked: boolean;
+  /** The device that asked for the list. */
+  current?: boolean;
 }
 
 export interface CloudFileInfo {

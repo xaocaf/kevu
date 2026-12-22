@@ -2,9 +2,11 @@ import type { Backend } from '../core/backend';
 import type { ApiResult, DeletedFolder, FolderInfo, Item, Settings } from '../core/types';
 import { configureDnd, deferRender, isDragging, sortable } from './dnd';
 import { h, ib, icon, type Ev, type Kid } from './dom';
-import { startSync, syncAfterPasswordChange, syncChanged, syncLocked, syncPanel, syncUnlocked } from './sync';
+import { pwField } from './fields';
+import { startSync, syncAfterPasswordChange, syncBadge, syncChanged, syncIsOn, syncLocked, syncPanel, syncUnlocked } from './sync';
 import { SYNC_URL } from '../lib/sync/config';
 import { byRank, catById, categoryOf, CATS, generate, now, plural, ranked, weakness, when } from './util';
+import { leaveWelcome, welcomeActive, welcomeScreen } from './welcome';
 
 const CLIPBOARD_SECONDS = 30;
 const MOBILE = window.matchMedia('(max-width: 759px)');
@@ -335,15 +337,49 @@ async function exportAll(): Promise<void> {
   for (const f of S.folders) await exportFolder(f);
 }
 
-function pickFiles(button: HTMLButtonElement): void {
+function pickFiles(button?: HTMLButtonElement): void {
   const input = h('input', { type: 'file', multiple: true });
-  input.addEventListener('change', async () => {
-    const picked = [...(input.files ?? [])];
-    if (!picked.length) return;
-    const files = await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })));
-    await act('import', { files }, null, button);
-  });
+  input.addEventListener('change', () => void importFiles([...(input.files ?? [])], button));
   input.click();
+}
+
+async function importFiles(picked: File[], button?: HTMLButtonElement): Promise<void> {
+  if (!picked.length) return;
+  const files = await Promise.all(picked.map(async (f) => ({ name: f.name, text: await f.text() })));
+  const data = await act('import', { files }, null, button);
+  if (!data?.ok) return;
+  const added = data.added ?? [];
+  let text = plural(added.length, 'folder') + ' imported';
+  if (data.rejected) text += `, ${data.rejected} not a kevu file`;
+  const sealed = S.folders.filter((f) => added.includes(f.file) && f.state !== 'open').length;
+  if (S.status !== 'open') {
+    leaveWelcome();
+    render(true);
+    toast(text + '. Enter its master password.');
+  } else if (sealed) toast(`${text}. ${sealed} needs its own password: open it once.`);
+  else if (syncIsOn()) toast(text + '. Backing up.');
+  else toast(text + '.', SYNC_URL ? { label: 'Back up', run: () => section('settings') } : undefined);
+}
+
+const dropZone = (): HTMLElement => h('button', { class: 'drop-zone', type: 'button', onclick: (e: Ev) => pickFiles(e.currentTarget as HTMLButtonElement) },
+  h('span', { class: 'empty-icon' }, icon('filePlus')), h('b', null, 'Import kevu files'), h('span', { class: 'muted' }, 'Drop them here or browse'));
+
+/** Files can be dropped anywhere, on the first screen or in an open vault. */
+function acceptDrops(): void {
+  const canImport = (): boolean => (S.status === 'open' || S.status === 'setup') && !welcomeActive() && !S.modal && !S.route.edit;
+  const files = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files');
+  let depth = 0;
+  const mark = (on: boolean): void => { document.body.classList.toggle('dropping', on); };
+  window.addEventListener('dragenter', (e) => { if (files(e)) { depth++; mark(canImport()); } });
+  window.addEventListener('dragleave', (e) => { if (files(e) && --depth <= 0) { depth = 0; mark(false); } });
+  window.addEventListener('dragover', (e) => { if (files(e)) e.preventDefault(); });
+  window.addEventListener('drop', (e) => {
+    depth = 0;
+    mark(false);
+    if (!files(e)) return;
+    e.preventDefault();
+    if (canImport()) void importFiles([...(e.dataTransfer?.files ?? [])]);
+  });
 }
 
 function renameFolder(f: FolderInfo): void {
@@ -392,9 +428,13 @@ function render(moveFocus?: boolean): void {
   const keep = active?.id ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
   const keepRow = !keep && active && active.matches('.tr-main, .m-nav') ? active.closest<HTMLElement>('[data-key]') : null;
 
-  if (S.status !== 'open') {
+  if (S.status === 'setup' || welcomeActive()) {
     shell = null;
-    root.replaceChildren(S.status === 'setup' ? setupScreen() : unlockScreen());
+    const welcome = welcomeScreen({ call: api, importFiles: () => pickFiles(), done: () => { resetNav(); render(true); } });
+    if (root.firstElementChild !== welcome) root.replaceChildren(welcome);
+  } else if (S.status !== 'open') {
+    shell = null;
+    root.replaceChildren(unlockScreen());
   } else {
     const mode = MOBILE.matches ? 'mobile' : 'desktop';
     if (!shell || shell.mode !== mode) {
@@ -431,19 +471,6 @@ function render(moveFocus?: boolean): void {
   }
 }
 
-function pwField(id: string, placeholder: string, autocomplete: string): HTMLElement {
-  const input = h('input', { class: 'field', id, type: 'password', placeholder, 'aria-label': placeholder, autocomplete, spellcheck: 'false', required: true });
-  const toggle: HTMLButtonElement = ib('eye', 'Show password', () => {
-    const show = input.type === 'password';
-    input.type = show ? 'text' : 'password';
-    toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    toggle.setAttribute('data-tip', show ? 'Hide' : 'Show');
-    toggle.replaceChildren(icon(show ? 'eyeOff' : 'eye'));
-  }, 'ghost');
-  toggle.setAttribute('data-tip', 'Show');
-  return h('div', { class: 'pw-box' }, input, toggle);
-}
-
 function unlockScreen(): HTMLElement {
   const input = h('input', {
     class: 'unlock-input', id: 'master', type: 'password', placeholder: 'Master password', 'aria-label': 'Master password',
@@ -463,7 +490,7 @@ function unlockScreen(): HTMLElement {
       btn.disabled = true;
       const data = await api('unlock', { password: input.value });
       S.busy = false;
-      if (!data.ok) S.error = 'Incorrect passphrase';
+      if (!data.ok) S.error = 'Wrong password';
       else resetNav();
       render(true);
     },
@@ -474,37 +501,6 @@ function unlockScreen(): HTMLElement {
       h('div', { class: 'unlock-wrap' + (S.error ? ' shake' : '') },
         form,
         S.error ? h('p', { class: 'unlock-error', role: 'alert' }, S.error) : null)));
-}
-
-function setupScreen(): HTMLElement {
-  const a = pwField('new-master', 'Master password', 'new-password');
-  a.querySelector('input')?.setAttribute('data-autofocus', '');
-  const b = pwField('new-master-2', 'Type it again', 'new-password');
-  const btn = h('button', { class: 'btn primary wide', type: 'submit' }, 'Create vault');
-  const form = h('form', {
-    class: 'gate-form',
-    onsubmit: async (e: Ev) => {
-      e.preventDefault();
-      const p1 = $input('#new-master').value, p2 = $input('#new-master-2').value;
-      if (p1 !== p2) { S.error = "The two passwords don't match."; render(true); return; }
-      btn.classList.add('loading');
-      btn.disabled = true;
-      const data = await api('setup', { password: p1 });
-      S.error = data.ok ? '' : (data.error ?? '');
-      if (data.ok) {
-        resetNav();
-        void navigator.storage?.persist?.();
-      }
-      render(true);
-    },
-  }, a, b, S.error ? h('p', { class: 'error', role: 'alert' }, S.error) : null, btn);
-  return h('div', { class: 'gate' },
-    h('div', { class: 'gate-inner centered' },
-      h('div', { class: 'gate-mark' }, icon('logo')),
-      h('h1', { class: 'gate-title' }, 'Choose a master password'),
-      h('p', { class: 'muted gate-text' }, 'You’ll type it each time you open kevu. It can’t be recovered, so keep it somewhere safe.'),
-      h('p', { class: 'muted gate-text' }, 'Your vault is kept, encrypted, in this browser only. Export a folder from Settings to back it up.'),
-      form));
 }
 
 interface Nav { sec: string; label: string; icon: string }
@@ -550,6 +546,7 @@ function buildDesktopShell(): Shell {
 
   const search = searchBox(false);
   const top = h('div', { class: 'topbar' }, search,
+    SYNC_URL && syncBadge(() => section('settings'), 'square'),
     ib('plus', 'Add', (e) => addMenu(e.currentTarget), 'square'),
     ib('lock', 'Lock', () => void lockNow(), 'square'));
   const content = h('div', { class: 'content' });
@@ -585,7 +582,7 @@ function buildMobileShell(): Shell {
       if (key === 'home') {
         head.replaceChildren(
           h('span', { class: 'side-logo' }, icon('logo'), h('span', { class: 'wordmark' }, 'kevu')),
-          h('span', { class: 'm-head-actions' }, ib('search', 'Search', () => go({ sec: 'home', search: true })), ib('lock', 'Lock', () => void lockNow())));
+          h('span', { class: 'm-head-actions' }, SYNC_URL && syncBadge(() => section('settings')), ib('search', 'Search', () => go({ sec: 'home', search: true })), ib('lock', 'Lock', () => void lockNow())));
       } else if (key === 'search') {
         head.replaceChildren(searchBox(true),
           h('button', { class: 'btn quiet small', type: 'button', onclick: () => { S.q = ''; back(); } }, 'Cancel'));
@@ -779,8 +776,8 @@ function foldersPage(): HTMLElement {
     onopen: () => (f.state === 'open' ? go({ sec: 'vault', folder: f.file }) : convertModal(f)),
     actions: () => folderActions(f),
   }));
-  if (!rows.length) return h('div', null, pageHead('Vault'), empty('No folders yet. Add one with the + button.', 'folder'));
-  return h('div', null, pageHead('Vault'), sortedTable(rows, S.fsort, sortFolders, reorderFolders));
+  if (!rows.length) return h('div', null, pageHead('Vault'), dropZone());
+  return h('div', null, pageHead('Vault'), sortedTable(rows, S.fsort, sortFolders, reorderFolders), S.items.length ? null : dropZone());
 }
 
 function itemActions(i: Item): Action[] {
@@ -1032,9 +1029,9 @@ function settingsPage(): HTMLElement {
       if (data?.ok) {
         if (phrase.trim()) {
           const synced = await syncAfterPasswordChange(phrase);
-          if (synced === 'offline') toast('Master changed here. The cloud still uses the old one: when you are online, enter it under Cloud sync.');
-          else if (synced === 'conflict') toast('Master changed here. The cloud has other changes: enter the old master password under Cloud sync.');
-          else if (synced !== 'ok') toast('Master changed here, but the cloud update needs your sync phrase.');
+          if (synced === 'offline') toast('Changed here only. Enter the old password under Cloud sync when online.');
+          else if (synced === 'conflict') toast('Changed here only. Enter the old password under Cloud sync.');
+          else if (synced !== 'ok') toast('Changed here only. That sync phrase didn’t work.');
         }
         formEl.reset();
       }
@@ -1042,7 +1039,7 @@ function settingsPage(): HTMLElement {
   }, pwField('m-cur', 'Current master password', 'current-password'),
     pwField('m-new', 'New master password', 'new-password'),
     pwField('m-new2', 'New master password again', 'new-password'),
-    h('input', { class: 'field', id: 'm-sync-phrase', type: 'text', 'aria-label': 'Sync phrase for cloud update', placeholder: 'Sync phrase, if cloud sync is on', autocomplete: 'off', spellcheck: 'false' }),
+    syncIsOn() && h('input', { class: 'field', id: 'm-sync-phrase', type: 'text', 'aria-label': 'Sync phrase for cloud update', placeholder: 'Sync phrase, to update the cloud', autocomplete: 'off', spellcheck: 'false' }),
     h('div', { class: 'form-actions' }, submit));
 
   const group = (title: string, text: string | null, ...body: Kid[]) => h('section', { class: 'set' },
@@ -1050,25 +1047,25 @@ function settingsPage(): HTMLElement {
     h('div', { class: 'set-body' }, body));
 
   return h('div', null, pageHead('Settings'),
+    SYNC_URL && group('Cloud sync', 'An encrypted copy for all your devices.', syncPanel()),
     group('Look', null, h('div', { class: 'swatches' }, swatch('ink', 'Ink'), swatch('fog', 'Fog'))),
-    group('Lock after', 'kevu locks itself when you leave it alone this long.',
+    group('Lock after', 'When left alone.',
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Lock after' }, [1, 5, 15].map((m) => h('button', {
         type: 'button', 'aria-pressed': S.settings.lockMinutes === m ? 'true' : 'false', onclick: () => setLock(m),
       }, plural(m, 'minute'))))),
-    group('Master password', 'Opens every folder in your vault.', masterForm),
-    SYNC_URL && group('Cloud sync', 'Optional. Your files are encrypted in this browser before they are sent. The sync phrase cannot recover a forgotten master password.', syncPanel()),
-    group('Where your vault lives', 'Each folder is kept encrypted in this browser and nowhere else. Export a folder to back it up or move it to another device, and add one you exported before.',
-      h('div', { class: 'path' }, icon('folder'), h('span', null, 'This browser')),
+    group('Master password', 'Opens every folder.', masterForm),
+    group('Files', 'Encrypted in this browser. Export to keep your own copy.',
       h('div', { class: 'form-actions' },
-        h('button', { class: 'btn small', type: 'button', onclick: (e: Ev) => pickFiles(e.currentTarget as HTMLButtonElement) }, icon('filePlus'), 'Add a kevu file'),
+        h('button', { class: 'btn small', type: 'button', onclick: (e: Ev) => pickFiles(e.currentTarget as HTMLButtonElement) }, icon('filePlus'), 'Import'),
         h('button', { class: 'btn small', type: 'button', onclick: () => void exportAll() }, icon('download'), 'Export all'))),
-    group('Copied passwords', 'Cleared from your clipboard ' + CLIPBOARD_SECONDS + ' seconds after you copy them.'));
+    group('Copied passwords', 'Cleared after ' + CLIPBOARD_SECONDS + ' seconds.'));
 }
 
 function addMenu(anchor: HTMLElement): void {
   openMenu(anchor, [
     { icon: 'key', label: 'New item', run: newItem },
     { icon: 'folderPlus', label: 'New folder', run: newFolder },
+    { icon: 'filePlus', label: 'Import files', run: () => pickFiles() },
   ]);
 }
 
@@ -1185,6 +1182,8 @@ export async function startApp(b: Backend): Promise<void> {
   backend = b;
   configureDnd({ root: () => root, render: () => render() });
   startSync(b, { refresh: showSynced, ready: () => !S.route.edit && !S.modal && !isDragging(), notify: (text) => toast(text) });
+
+  acceptDrops();
 
   let lastActive = Date.now();
   for (const ev of ['pointerdown', 'keydown', 'wheel', 'pointermove']) {

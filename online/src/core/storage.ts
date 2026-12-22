@@ -23,6 +23,13 @@ export interface Storage {
   commit(ops: Op[]): Promise<void>;
 }
 
+/** `stem`, or `stem (2)` and so on when it is taken. */
+export function freeName(taken: Set<string>, stem: string): string {
+  let name = stem;
+  for (let n = 2; taken.has(name); n++) name = `${stem} (${n})`;
+  return name;
+}
+
 /** A change made outside the library, such as by cloud sync. */
 export interface LocalChange {
   /** The files this change was computed from; null means the name must be unused. */

@@ -56,6 +56,9 @@ export type ApiResult = Partial<ServerState> & {
   item?: Item;
   file?: string | null;
   cancelled?: boolean;
+  /** Imported folder names, and how many files were not kevu files. */
+  added?: string[];
+  rejected?: number;
   name?: string;
   token?: string;
 };
