@@ -2,7 +2,7 @@ import type { Backend } from '../core/backend';
 import type { ApiResult, DeletedFolder, FolderInfo, Item, Settings } from '../core/types';
 import { configureDnd, deferRender, isDragging, sortable } from './dnd';
 import { h, ib, icon, type Ev, type Kid } from './dom';
-import { syncPanel, syncAfterPasswordChange } from './sync';
+import { startSync, syncAfterPasswordChange, syncChanged, syncLocked, syncPanel, syncUnlocked } from './sync';
 import { SYNC_URL } from '../lib/sync/config';
 import { byRank, catById, categoryOf, CATS, generate, now, plural, ranked, weakness, when } from './util';
 
@@ -93,6 +93,9 @@ const overlay = need<HTMLElement>('#overlay');
 
 let backend: Backend;
 
+/** Requests that can change what other devices should see. */
+const SYNCED = new Set(['item', 'folder', 'trash', 'import', 'master']);
+
 async function api(path: string, body?: Record<string, unknown>, apply = true): Promise<ApiResult> {
   let data: ApiResult;
   try {
@@ -100,6 +103,7 @@ async function api(path: string, body?: Record<string, unknown>, apply = true): 
   } catch {
     data = { ok: false, error: 'Something went wrong, and nothing was changed.' };
   }
+  if (data.ok && SYNCED.has(path.split('/')[0] ?? '')) syncChanged();
   if (apply) applyState(data);
   return data;
 }
@@ -111,7 +115,8 @@ function applyState(data: ApiResult): void {
     S.folders = data.folders ?? [];
     S.deletedFolders = data.deletedFolders ?? [];
     S.items = data.items ?? [];
-    if (wasOpen && S.status !== 'open') resetNav();
+    if (wasOpen && S.status !== 'open') { resetNav(); syncLocked(); }
+    if (!wasOpen && S.status === 'open') syncUnlocked();
   }
   if (data.settings) applySettings(data.settings);
   if (data.autoLocked) toast(lockedAfterText());
@@ -1027,8 +1032,8 @@ function settingsPage(): HTMLElement {
       if (data?.ok) {
         if (phrase.trim()) {
           const synced = await syncAfterPasswordChange(phrase);
-          if (synced === 'offline') toast('Master changed here. Cloud files will update when you are online.');
-          else if (synced === 'conflict') toast('Master changed here. The cloud has other changes: press Sync now and enter the old master password.');
+          if (synced === 'offline') toast('Master changed here. The cloud still uses the old one: when you are online, enter it under Cloud sync.');
+          else if (synced === 'conflict') toast('Master changed here. The cloud has other changes: enter the old master password under Cloud sync.');
           else if (synced !== 'ok') toast('Master changed here, but the cloud update needs your sync phrase.');
         }
         formEl.reset();
@@ -1051,7 +1056,7 @@ function settingsPage(): HTMLElement {
         type: 'button', 'aria-pressed': S.settings.lockMinutes === m ? 'true' : 'false', onclick: () => setLock(m),
       }, plural(m, 'minute'))))),
     group('Master password', 'Opens every folder in your vault.', masterForm),
-    SYNC_URL && group('Cloud sync', 'Optional. Your files are encrypted in this browser before they are sent. The sync phrase cannot recover a forgotten master password.', syncPanel(backend, () => { void api('state').then(() => render()); })),
+    SYNC_URL && group('Cloud sync', 'Optional. Your files are encrypted in this browser before they are sent. The sync phrase cannot recover a forgotten master password.', syncPanel()),
     group('Where your vault lives', 'Each folder is kept encrypted in this browser and nowhere else. Export a folder to back it up or move it to another device, and add one you exported before.',
       h('div', { class: 'path' }, icon('folder'), h('span', null, 'This browser')),
       h('div', { class: 'form-actions' },
@@ -1160,6 +1165,15 @@ const convertModal = (f: { file: string; name: string }): void => openModal({
   run: (password, btn) => act('folder/convert', { file: f.file, password }, 'Unlocked. It now opens with your master password.', btn),
 });
 
+/** Sync changed the vault. Lists update in place; settings, menus and dialogs are left alone. */
+async function showSynced(): Promise<void> {
+  const data = await backend.snapshot();
+  if (pending) return; // the last change in progress brings the new state with it
+  applyState(data);
+  if (S.route.edit || S.route.sec === 'settings' || S.modal || S.menu) return;
+  render();
+}
+
 /** Another tab wrote to the vault. Locking here avoids the two tabs overwriting each other's saves. */
 export async function externalChange(): Promise<void> {
   if (S.status !== 'open') return;
@@ -1170,6 +1184,7 @@ export async function externalChange(): Promise<void> {
 export async function startApp(b: Backend): Promise<void> {
   backend = b;
   configureDnd({ root: () => root, render: () => render() });
+  startSync(b, { refresh: showSynced, ready: () => !S.route.edit && !S.modal && !isDragging(), notify: (text) => toast(text) });
 
   let lastActive = Date.now();
   for (const ev of ['pointerdown', 'keydown', 'wheel', 'pointermove']) {

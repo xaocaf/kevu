@@ -63,6 +63,13 @@ export class Backend {
     return run;
   }
 
+  /** The current state for a background redraw. Unlike a request, it is not user activity. */
+  snapshot(): Promise<ApiResult> {
+    const run = this.queue.then(() => this.withState());
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
   private async state(): Promise<ServerState> {
     const folders = await this.library.folders();
     return {
