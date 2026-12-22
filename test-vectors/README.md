@@ -1,6 +1,6 @@
 # test vectors
 
-fixtures for the kevu file format (`docs/FORMAT.md`), shared by the offline and online tests.
+fixtures for the kevu file format (`docs/FORMAT.md`), and for sync, shared by the offline and online tests.
 
 **every password in this folder is a public throwaway value. the vaults protect nothing. never put a real vault here.**
 
@@ -15,5 +15,6 @@ run the tests:
 ```bash
 (cd offline && env/bin/python -m unittest discover -s tests -t .)   # offline
 (cd online && npm test)                                              # online
-online/scripts/cross-test.sh                                   # python <-> typescript
+online/scripts/cross-test.sh                                         # python <-> typescript
+(cd worker && npm test)                                              # sync api, both versions together
 ```

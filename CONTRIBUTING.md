@@ -30,6 +30,16 @@ start every commit message with a prefix that says what it touches:
 
 keep commits small and focused. one logical change per commit.
 
+## check before you push
+
+install each part first, as its readme says. everything runs on fake data in temporary folders.
+
+```bash
+(cd offline && env/bin/python -m unittest discover -s tests -t .)
+(cd online && npm run build && npm test && npm run test:cross)
+(cd worker && npm run typecheck && npm test)
+```
+
 ## releases
 
 tag releases on `main` once a version is merged, one tag per version:
@@ -54,4 +64,10 @@ the same goes for sync: `docs/SYNC.md` and `test-vectors/sync.json` first, then 
 
 ## never commit real vaults
 
-vault files, `saved_files/`, saved sync phrases, local databases, `.env*` and virtual environments are git-ignored. test data must be generated with throwaway passwords and live in `test-vectors/`.
+`saved_files/`, `*.kevu`, saved sync phrases, local databases, `.env*`, build output and virtual environments are git-ignored. an exported folder has no file extension, so git cannot recognize it: save exports outside the repository. this lists staged or committed vault files and should print nothing:
+
+```bash
+git grep --cached -lE '^(S0VWVVYx|TFVWTFQx)' -- ':!test-vectors'
+```
+
+test data must be generated with throwaway passwords. vault files for tests live in `test-vectors/`.

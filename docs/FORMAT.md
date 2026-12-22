@@ -112,7 +112,7 @@ if the decrypted text is not a JSON object with `kevu` equal to `1`, it is treat
 
 - folder names are the file names. names follow `^[\w][\w .'()&-]{0,63}$` (Unicode word characters) when created in the app.
 - the order of folders, the trash, backups and app settings are stored by each version in its own way. the offline version keeps `.trash/`, `.backups/` and `.kevu-order.json` next to the files and settings in `~/.config/kevu/settings.json`. the online version keeps equivalents in the browser.
-- moving a vault between versions means moving the encrypted files: copy them into the offline vault folder, or use **add a kevu file** online, and use **export** online to get them back out.
+- moving a vault between versions means moving the encrypted files: copy them into the offline vault folder, or use **import** online, and use **export** online to get them back out. with sync on, both versions keep the same vault without moving files (`SYNC.md`).
 
 ## 9. known ambiguities and weaknesses
 
