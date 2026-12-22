@@ -139,6 +139,8 @@ class Library:
         self.lock_after_seconds = lock_after_seconds
         self.last_activity = time.monotonic()
         self.folder = os.path.abspath(os.path.expanduser(folder))
+        self.on_lock = None
+        self.on_delete = None
 
     @property
     def trash(self) -> str:
@@ -287,6 +289,8 @@ class Library:
             self._open.clear()
             self._unreadable.clear()
             self.master = None
+            if self.on_lock:
+                self.on_lock()
 
     def setup(self, master: str) -> None:
         with self._lock:
@@ -521,6 +525,8 @@ class Library:
             os.rename(path, target)
             os.utime(target)
             self._open.pop(filename, None)
+            if self.on_delete:
+                self.on_delete(filename)
             self.touch()
 
     def restore_folder(self, name: str) -> str:
