@@ -108,6 +108,19 @@ class Syncing(CloudCase):
         self.assertEqual(a.run()["ownPassword"], 1)
         self.assertEqual(self.cloud.uploads, before)
 
+    def test_one_unwritable_folder_does_not_stop_the_others(self):
+        a, b = self.pair(BANK)
+        s = a.sync._session
+        token = crypto.encrypt('{"kevu":1,"logins":[{"title":"\\ud800"}]}', MASTER, **FAST)
+        for i in ("00" * 16, "ff" * 16):
+            self.cloud.upload(s.token, [{"fileId": i, "baseRevision": 0, "ciphertext": envelope.seal(s.wrap_key, s.vault_id, i, 1, "Odd", token, False)}])
+        a.put("Odd", [login(9, "Here")])
+        a.lib.save_item("Work", {"title": "New"})
+        self.assertEqual(a.run()["status"], "ok")
+        b.run()
+        self.assertEqual(b.lib.items()[1]["title"], "New")
+        self.assertIn("Here", [i["title"] for i in a.lib.items()])
+
     def test_a_removed_device_keeps_its_files(self):
         a, b = self.pair(BANK)
         a.sync.revoke(b.sync._session.token)

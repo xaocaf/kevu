@@ -23,6 +23,7 @@ from .store import Library, LibraryError, parse_plaintext
 MASTER_MIN = 12
 MAX_PASSES = 3
 UNREADABLE = (WrongPassword, CorruptVault, LibraryError)
+UNWRITABLE = (UnicodeError, LibraryError, EnvelopeError)  # one such folder must not stop the others
 UNSAFE_NAME = re.compile(r"[\x00-\x1f\x7f/\\]")
 
 
@@ -570,10 +571,21 @@ class _Pass:
         # Known files first, so renames free their old names before new files need one.
         for f in sorted(listed, key=lambda f: f["id"] not in self.state):
             self.sync._check(self.master, self.folder)
-            if not self.one(f["id"], f["revision"]):
+            try:
+                known = self.one(f["id"], f["revision"])
+            except UNWRITABLE:
+                self.skip(self.state.get(f["id"], {}).get("localName"))
+                continue
+            if not known:
                 self.result["status"] = "needs-password"
                 return self.result
-        self.upload_new()
+        for name, token in self.sync._files().items():
+            if name not in self.tracked() and name not in self.held:
+                self.sync._check(self.master, self.folder)
+                try:
+                    self.upload_new(name, token)
+                except UNWRITABLE:
+                    self.skip()
         self.sync._check(self.master, self.folder)
         self.sync._save_state(s.vault_id, self.state)
         return self.result
@@ -718,37 +730,34 @@ class _Pass:
                 pass
         return None
 
-    def upload_new(self) -> None:
-        s, tracked = self.session, self.tracked()
-        for name, token in self.sync._files().items():
-            if name in tracked or name in self.held:
-                continue
-            self.sync._check(self.master, self.folder)
-            try:
-                logins, kevu, foreign = self.open(token)
-                if foreign:
-                    raise WrongPassword()
-            except UNREADABLE:
-                self.result["ownPassword"] += 1
-                continue
-            if not kevu:
-                # Imported text gets stable item ids before it is shared.
-                fresh = self.close(logins, self.master)
-                self.sync.library._backup(os.path.join(self.folder, name), ".before-kevu.bak")
-                if not self.commit({name: token}, None, False, (name, fresh, logins)):
-                    self.skip(retry=True)
-                    continue
-                token = fresh
-            other = self.cloud_password and self.cloud_password != self.master
-            file_id = envelope.new_file_id()
-            text = envelope.seal(s.wrap_key, s.vault_id, file_id, 1, name,
-                                 self.close(logins, self.cloud_password) if other else token, False)
-            try:
-                self.cloud.upload(s.token, [{"fileId": file_id, "baseRevision": 0, "ciphertext": text, "deleted": False}])
-            except CloudError as e:
-                if e.status == 401:
-                    raise
-                self.skip()
-                continue
-            self.remember(file_id, 1, text, name)
-            self.result["synced"] += 1
+    def upload_new(self, name: str, token: str) -> None:
+        """Sends a folder that is not in the cloud yet."""
+        s = self.session
+        try:
+            logins, kevu, foreign = self.open(token)
+            if foreign:
+                raise WrongPassword()
+        except UNREADABLE:
+            self.result["ownPassword"] += 1
+            return
+        if not kevu:
+            # Imported text gets stable item ids before it is shared.
+            fresh = self.close(logins, self.master)
+            self.sync.library._backup(os.path.join(self.folder, name), ".before-kevu.bak")
+            if not self.commit({name: token}, None, False, (name, fresh, logins)):
+                self.skip(retry=True)
+                return
+            token = fresh
+        other = self.cloud_password and self.cloud_password != self.master
+        file_id = envelope.new_file_id()
+        text = envelope.seal(s.wrap_key, s.vault_id, file_id, 1, name,
+                             self.close(logins, self.cloud_password) if other else token, False)
+        try:
+            self.cloud.upload(s.token, [{"fileId": file_id, "baseRevision": 0, "ciphertext": text, "deleted": False}])
+        except CloudError as e:
+            if e.status == 401:
+                raise
+            self.skip()
+            return
+        self.remember(file_id, 1, text, name)
+        self.result["synced"] += 1
