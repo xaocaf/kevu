@@ -12,11 +12,12 @@ nobody has audited this code independently.
 - **swapped or old data.** each envelope is bound to its vault, file and revision. clients refuse older revisions, and the server refuses writes based on one.
 - **lost history.** a deleted folder is a new version. the last 20 versions and everything younger than 30 days are kept.
 - **failed syncs.** a failed or unreadable download never changes local files.
+- **keys kept for syncing.** the phrase is never stored. the online version keeps the wrap key as a non-extractable browser key. the offline version keeps it in a file encrypted with the master password, outside the vault folder.
 
 ## what is not protected
 
 - **the online version's own code.** the website delivers the code that encrypts. whoever controls the hosting account can change it. the content security policy lowers the risk of injected code, not this one. the offline version does not load code from the web.
-- **a compromised device.** anything that can read an unlocked app can read the vault.
+- **a compromised device.** anything that can read an unlocked app can read the vault. the sync address and folder names are readable on the device itself.
 - **a weak master password together with a stolen phrase.** the master password can then be guessed offline.
 - **metadata.** cloudflare terminates https and sees addresses, times and sizes, and the access secret and device token in transit.
 - **availability.** whoever controls the cloudflare account can delete the database. keep your local files.

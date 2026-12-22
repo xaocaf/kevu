@@ -33,7 +33,7 @@ wrangler may write a `database_id` into `wrangler.jsonc`. it is not a secret, bu
 ```bash
 npm run dev        # http://localhost:8787 with a local database, nothing in the cloud
 npm run typecheck
-npm test           # needs `npm install` in ../online too
+npm test           # needs `npm install` in ../online too. with ../offline/env it also tests the desktop app
 ```
 
 schema changes are new files in `migrations/`. never edit one that is already deployed.
