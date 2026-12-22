@@ -1,6 +1,7 @@
 /** Sync settings. No request is made until the user enables or connects sync. */
 
 import type { Backend } from '../core/backend';
+import type { LocalChange } from '../core/storage';
 import { h, icon, type Kid } from './dom';
 import { generateSyncPhrase } from '../lib/crypto/syncPhrase';
 import { HttpSyncApi, SyncApiError, type DeviceInfo } from '../lib/sync/api';
@@ -42,7 +43,7 @@ let refresh: () => void;
 const line = (text: string, cls = ''): HTMLElement => h('p', { class: cls || 'muted' }, text);
 
 function busyness(root: HTMLElement): void {
-  root.querySelectorAll<HTMLButtonElement>('button').forEach((b) => { b.disabled = ui.busy; });
+  if (ui.busy) root.querySelectorAll<HTMLButtonElement>('button').forEach((b) => { b.disabled = true; });
 }
 
 function downloadPhrase(phrase: string): void {
@@ -90,6 +91,11 @@ async function enable(): Promise<void> {
 
 async function connect(phrase: string): Promise<void> {
   if (!phrase.trim()) return;
+  if (!masterOk()) {
+    ui.error = 'Use a master password of at least 12 characters before turning on sync.';
+    paint();
+    return;
+  }
   ui.busy = true; ui.error = ''; paint();
   try {
     await joinVaultOnDevice(phrase.trim(), api, deviceStore);
@@ -112,14 +118,25 @@ async function loadDevices(): Promise<void> {
   }
 }
 
+const commit = (master: string) => (change: LocalChange) => backend.commitSynced(change, master);
+
+/** Rotating or deleting the cloud vault needs the master password as well as the phrase. */
+function masterMatches(typed: string): boolean {
+  if (typed && typed === backend.library.master) return true;
+  ui.error = "That's not the master password."; paint();
+  return false;
+}
+
 async function syncNow(cloudPassword?: string): Promise<void> {
+  const master = backend.library.master;
+  if (master === null || ui.busy) return;
   const device = await deviceStore.get();
   if (!device) { ui.mode = 'off'; paint(); return; }
   ui.busy = true; ui.error = ''; paint();
   try {
     const result = await syncOnce({
       device, api, deviceStore, stateStore, storage: backend.storage,
-      master: backend.library.master ?? '', cloudPassword,
+      master, cloudPassword, commit: commit(master),
     });
     if (result.status === 'needs-password') {
       ui.needsPassword = true;
@@ -134,6 +151,8 @@ async function syncNow(cloudPassword?: string): Promise<void> {
       ui.offline = false; ui.needsPassword = false;
       ui.message = `Synced ${result.synced} file${result.synced === 1 ? '' : 's'}.`;
       ui.conflicts = result.conflicts;
+      if (result.skipped) ui.message += ` ${result.skipped} could not be synced. Try again.`;
+      if (result.ownPassword) ui.message += ` ${result.ownPassword} with its own password stayed on this device.`;
       if (result.conflicts) ui.message += ` ${result.conflicts} conflict copy kept.`;
       refresh();
     }
@@ -144,24 +163,30 @@ async function syncNow(cloudPassword?: string): Promise<void> {
   }
 }
 
-async function rotate(currentPhrase: string): Promise<void> {
+async function rotate(currentPhrase: string, password: string): Promise<void> {
+  if (ui.busy || !masterMatches(password)) return;
   const device = await deviceStore.get();
   if (!device) return;
   ui.busy = true; ui.error = ''; paint();
   try {
     const next = await rotateSyncVault({
       api, device, deviceStore, stateStore, storage: backend.storage, phrase: currentPhrase.trim(),
+      master: password, commit: commit(password),
     });
     ui.mode = 'new'; ui.phrase = next.phrase; ui.saved = false;
-    ui.message = 'New phrase. Save it now; the old one no longer works.';
+    ui.message = next.oldVaultDeleted
+      ? 'New phrase. Save it now; the old one no longer works.'
+      : 'New phrase. Save it now. The old cloud vault could not be deleted, so the old phrase still opens it.';
+    refresh();
   } catch {
-    ui.error = 'Rotation failed. The old vault is still complete.';
+    ui.error = 'Rotation failed. The old vault is still complete. Sync, then check the phrase and try again.';
   } finally {
     ui.busy = false; paint();
   }
 }
 
-async function deleteCloud(currentPhrase: string): Promise<void> {
+async function deleteCloud(currentPhrase: string, password: string): Promise<void> {
+  if (ui.busy || !masterMatches(password)) return;
   const device = await deviceStore.get();
   if (!device) return;
   ui.busy = true; ui.error = ''; paint();
@@ -180,7 +205,7 @@ export function isSyncConnected(): boolean {
   return ui.mode === 'on';
 }
 
-export async function syncAfterPasswordChange(phrase: string): Promise<'ok' | 'offline' | 'error'> {
+export async function syncAfterPasswordChange(phrase: string): Promise<'ok' | 'offline' | 'conflict' | 'error'> {
   const device = await deviceStore.get();
   if (!device || !phrase.trim()) return 'error';
   try {
@@ -261,15 +286,19 @@ function paint(root?: HTMLElement): void {
       h('div', { class: 'sync-devices' }, h('p', { class: 'label' }, 'Devices'), ...deviceRows()),
       h('form', { class: 'form tight', onsubmit: (e: Event) => {
         e.preventDefault();
-        void rotate((e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('input')?.value ?? '');
+        const [phrase, password] = (e.currentTarget as HTMLFormElement).querySelectorAll('input');
+        void rotate(phrase?.value ?? '', password?.value ?? '');
       } },
         h('input', { class: 'field', type: 'text', 'aria-label': 'Current sync phrase', placeholder: 'Current sync phrase', autocomplete: 'off', spellcheck: 'false' }),
+        h('input', { class: 'field', type: 'password', 'aria-label': 'Master password to rotate', placeholder: 'Master password', autocomplete: 'off' }),
         h('button', { class: 'btn small', type: 'submit' }, 'Rotate sync phrase')),
       h('form', { class: 'form tight', onsubmit: (e: Event) => {
         e.preventDefault();
-        void deleteCloud((e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('input')?.value ?? '');
+        const [phrase, password] = (e.currentTarget as HTMLFormElement).querySelectorAll('input');
+        void deleteCloud(phrase?.value ?? '', password?.value ?? '');
       } },
         h('input', { class: 'field', type: 'text', 'aria-label': 'Phrase to delete cloud vault', placeholder: 'Phrase to delete cloud vault', autocomplete: 'off', spellcheck: 'false' }),
+        h('input', { class: 'field', type: 'password', 'aria-label': 'Master password to delete cloud vault', placeholder: 'Master password', autocomplete: 'off' }),
         h('button', { class: 'btn quiet small', type: 'submit' }, 'Delete cloud vault')),
     );
     if (ui.needsPassword) {
@@ -301,10 +330,10 @@ export function syncPanel(appBackend: Backend, repaint: () => void): HTMLElement
   backend = appBackend;
   refresh = repaint;
   const panel = h('div', { class: 'sync-panel' });
-  ui.busy = false;
   void deviceStore.get().then((device) => {
-    ui.mode = device ? 'on' : 'off';
-    if (device) void loadDevices();
+    // A phrase that was not confirmed yet must survive a redraw: it is shown only once.
+    if (!ui.phrase) ui.mode = device ? 'on' : 'off';
+    if (device) void loadDevices().then(() => paint());
     paint(panel);
   }).catch(() => paint(panel));
   paint(panel);

@@ -1,3 +1,5 @@
+import type { Login } from './types';
+
 export type Area = 'files' | 'trash' | 'backups';
 
 /** One encrypted vault file, exactly as the offline version keeps it on disk. */
@@ -19,6 +21,24 @@ export interface Storage {
   meta(key: string): Promise<unknown>;
   /** applies every operation or none of them */
   commit(ops: Op[]): Promise<void>;
+}
+
+/** A change made outside the library, such as by cloud sync. */
+export interface LocalChange {
+  /** The files this change was computed from; null means the name must be unused. */
+  expect: Array<{ name: string; token: string | null }>;
+  ops: Op[];
+  /** Decrypted contents for an open vault; null means the folder is gone. */
+  loaded: Array<{ name: string; logins: Login[] | null }>;
+}
+
+/** Applies the change only if none of its files changed since they were read. */
+export async function commitToStorage(storage: Storage, change: LocalChange): Promise<boolean> {
+  for (const { name, token } of change.expect) {
+    if (((await storage.get('files', name))?.token ?? null) !== token) return false;
+  }
+  await storage.commit(change.ops);
+  return true;
 }
 
 export class MemoryStorage implements Storage {

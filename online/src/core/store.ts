@@ -1,7 +1,7 @@
 import { CorruptVault, WeakPassword, WrongPassword } from '../crypto/errors';
 import type { Deriver, KdfParams } from '../crypto/kdf';
 import { decrypt, encrypt, isLegacyToken, isVaultToken, validatePassword } from '../crypto/vault';
-import type { Area, FileRec, Op, Storage } from './storage';
+import type { Area, FileRec, LocalChange, Op, Storage } from './storage';
 import type { DeletedFolder, FolderInfo, Item, Login, Status } from './types';
 
 export { WeakPassword };
@@ -576,6 +576,15 @@ export class Library {
       if (rec) await this.openWithMaster(rec);
     }
     return target;
+  }
+
+  /** Keeps an open vault in step with files that cloud sync has just written. */
+  applySynced(loaded: LocalChange['loaded']): void {
+    if (this.master === null) return;
+    for (const { name, logins } of loaded) {
+      if (logins) this.open.set(name, { logins: logins.map((l) => ({ ...l, order: { ...l.order } })), kind: 'kevu' });
+      else this.open.delete(name);
+    }
   }
 
   async exportFolder(filename: unknown): Promise<{ name: string; token: string }> {

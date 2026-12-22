@@ -1,5 +1,5 @@
 import { Library, LibraryError, VaultLocked, WeakPassword, CATEGORIES } from './store';
-import { IdbStorage, type Storage } from './storage';
+import { commitToStorage, IdbStorage, type LocalChange, type Storage } from './storage';
 import type { ApiResult, ServerState, Settings, Theme } from './types';
 
 export const THEMES: Theme[] = ['ink', 'fog'];
@@ -47,6 +47,18 @@ export class Backend {
   /** Requests run one at a time, in order, like the offline app's request lock. */
   call(path: string, data: Body = {}): Promise<ApiResult> {
     const run = this.queue.then(() => this.dispatch(path, data));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /** Applies a cloud-sync change between requests, never in the middle of a save.
+   *  Refused when the vault was locked, re-keyed or edited since the change was computed. */
+  commitSynced(change: LocalChange, master: string): Promise<boolean> {
+    const run = this.queue.then(async () => {
+      if (this.library.master !== master || !(await commitToStorage(this.storage, change))) return false;
+      this.library.applySynced(change.loaded);
+      return true;
+    });
     this.queue = run.catch(() => undefined);
     return run;
   }

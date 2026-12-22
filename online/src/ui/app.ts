@@ -1028,6 +1028,7 @@ function settingsPage(): HTMLElement {
         if (phrase.trim()) {
           const synced = await syncAfterPasswordChange(phrase);
           if (synced === 'offline') toast('Master changed here. Cloud files will update when you are online.');
+          else if (synced === 'conflict') toast('Master changed here. The cloud has other changes: press Sync now and enter the old master password.');
           else if (synced !== 'ok') toast('Master changed here, but the cloud update needs your sync phrase.');
         }
         formEl.reset();
@@ -1050,7 +1051,7 @@ function settingsPage(): HTMLElement {
         type: 'button', 'aria-pressed': S.settings.lockMinutes === m ? 'true' : 'false', onclick: () => setLock(m),
       }, plural(m, 'minute'))))),
     group('Master password', 'Opens every folder in your vault.', masterForm),
-    SYNC_URL && group('Cloud sync', 'Optional. Your files are encrypted in this browser before they are sent. The sync phrase cannot recover a forgotten master password.', syncPanel(backend, render)),
+    SYNC_URL && group('Cloud sync', 'Optional. Your files are encrypted in this browser before they are sent. The sync phrase cannot recover a forgotten master password.', syncPanel(backend, () => { void api('state').then(() => render()); })),
     group('Where your vault lives', 'Each folder is kept encrypted in this browser and nowhere else. Export a folder to back it up or move it to another device, and add one you exported before.',
       h('div', { class: 'path' }, icon('folder'), h('span', null, 'This browser')),
       h('div', { class: 'form-actions' },

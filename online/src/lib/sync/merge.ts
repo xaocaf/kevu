@@ -19,6 +19,25 @@ const content = (l: Login) => JSON.stringify([
 ]);
 const full = (l: Login) => JSON.stringify([content(l), l.deleted]);
 
+export const sameLogins = (a: Login[], b: Login[]): boolean =>
+  a.length === b.length && a.every((l, i) => l.id === b[i]!.id && full(l) === full(b[i]!));
+
+/** True when the logins both lists share are in a different order. */
+function reordered(list: Login[], base: Login[]): boolean {
+  const inList = new Set(list.map((l) => l.id)), inBase = new Set(base.map((l) => l.id));
+  const a = list.filter((l) => inBase.has(l.id)), b = base.filter((l) => inList.has(l.id));
+  return a.some((l, i) => l.id !== b[i]!.id);
+}
+
+/** Added or changed logins. Removed ones do not count: an edit must win over a folder delete. */
+function edited(side: FolderSnapshot, base: FolderSnapshot): boolean {
+  const known = byId(base.logins);
+  return side.name !== base.name || side.logins.some((l) => {
+    const b = known.get(l.id);
+    return !b || full(l) !== full(b);
+  });
+}
+
 function conflictCopy(l: Login): Login {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   const id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -48,7 +67,9 @@ export function mergeLogins(local: Login[], remote: Login[], base: Login[] | nul
   const B = byId(base);
   const L = byId(local);
   const R = byId(remote);
-  const ids = new Set([...B.keys(), ...L.keys(), ...R.keys()]);
+  const ids = new Set(reordered(local, base)
+    ? [...L.keys(), ...R.keys(), ...B.keys()]
+    : [...R.keys(), ...L.keys(), ...B.keys()]);
 
   for (const id of ids) {
     const b = B.get(id), l = L.get(id), r = R.get(id);
@@ -74,6 +95,10 @@ export function mergeLogins(local: Login[], remote: Login[], base: Login[] | nul
       continue; // local purge
     }
     // Both sides changed.
+    if (l && r && full(l) === full(r)) {
+      out.push(l);
+      continue;
+    }
     const lEdit = !!l && content(l) !== content(b);
     const rEdit = !!r && content(r) !== content(b);
     const lDeleted = !!l && l.deleted > 0;
@@ -105,13 +130,9 @@ export function mergeFolder(local: FolderSnapshot, remote: FolderSnapshot, base:
     const lDeleted = local.deleted;
     const rDeleted = remote.deleted;
     if (lDeleted && !rDeleted) {
-      const remoteEdited = remote.name !== base.name || remote.logins.some((r) => full(r) !== full(byId(base.logins).get(r.id) ?? r));
-      if (remoteEdited) deleted = false;
-      else deleted = true;
+      deleted = !edited(remote, base);
     } else if (rDeleted && !lDeleted) {
-      const localEdited = local.name !== base.name || local.logins.some((l) => full(l) !== full(byId(base.logins).get(l.id) ?? l));
-      if (localEdited) deleted = false;
-      else deleted = true;
+      deleted = !edited(local, base);
     } else deleted = lDeleted || rDeleted;
   } else if (local.name !== remote.name) {
     folderConflict = `${remote.name} (conflict copy)`;
