@@ -1,6 +1,6 @@
 # contributing
 
-one repository, two apps (`offline/` and `online/`) that share one file format.
+one repository, two apps (`offline/` and `online/`) that share one file format, and the sync api they both use (`worker/`).
 
 ## branches
 
@@ -23,7 +23,8 @@ start every commit message with a prefix that says what it touches:
 |---|---|
 | `offline:` | changes under `offline/` |
 | `online:` | changes under `online/` |
-| `format:` | the encrypted file format (see below) |
+| `worker:` | changes under `worker/` |
+| `format:` | the encrypted file format or the sync protocol (see below) |
 | `docs:` | documentation only |
 | `repo:` | repo-wide setup such as layout, ignore files, tooling |
 
@@ -49,6 +50,8 @@ the format is shared, so a change to it affects both versions. never change it i
 
 a format change merges into `main` only when both versions pass the shared test vectors.
 
+the same goes for sync: `docs/SYNC.md` and `test-vectors/sync.json` first, then `worker/` and both versions.
+
 ## never commit real vaults
 
-vault files, `saved_files/`, `.env*` and virtual environments are git-ignored. test data must be generated with throwaway passwords and live in `test-vectors/`.
+vault files, `saved_files/`, saved sync phrases, local databases, `.env*` and virtual environments are git-ignored. test data must be generated with throwaway passwords and live in `test-vectors/`.

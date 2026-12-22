@@ -1,14 +1,14 @@
 # kevu online
 
-the web version of kevu, built with next.js (app router) and typescript. it is exported as static files, so there is no server code at all.
+the web version of kevu, built with next.js (app router) and typescript. it is exported as static files. optional sync uses the separate api in [`worker/`](../worker).
 
 ## how it stays secure
 
 - encryption, decryption and key derivation happen in the browser. argon2id runs in a web worker (wasm), aes-256-gcm uses the web crypto api.
-- no master password, key or plaintext is ever sent anywhere. there are no api routes and no server code.
+- no master password, key or plaintext is ever sent anywhere. with sync off, nothing is sent at all.
 - your vault is kept as encrypted files in this browser's indexeddb. nothing is stored unencrypted. only the theme, lock timer and list order are saved as plain settings.
 - the master password and decrypted items exist in memory only while the vault is unlocked, then are dropped on lock.
-- strict content security policy: no third-party scripts, no analytics, no external fonts or cdns, no outside connections. next.js writes a few small inline scripts into each page, and the build allows exactly those by their sha-256 hash (`scripts/postbuild.mjs`), not "any inline script".
+- strict content security policy: no third-party scripts, no analytics, no external fonts or cdns. the only outside address a page may reach is your own sync api, if you set one. next.js writes a few small inline scripts into each page, and the build allows exactly those by their sha-256 hash (`scripts/postbuild.mjs`), not "any inline script".
 - the file format is the same as the offline version, so vaults move between the two (`../docs/FORMAT.md`).
 
 ## run
@@ -33,12 +33,23 @@ npm test
 npm run test:cross # python <-> typescript (needs the offline virtualenv)
 ```
 
+## sync
+
+sync is hidden until the site is built with the address of your [worker](../worker):
+
+```bash
+NEXT_PUBLIC_SYNC_URL=https://kevu-sync.<you>.workers.dev npm run build
+```
+
+for local work, run `npm run dev` in `../worker` and put `NEXT_PUBLIC_SYNC_URL=http://localhost:8787` in `.env.local`. on the first screen choose **restore** to open a vault from its sync phrase. later, sync is under settings.
+
 ## deploy on vercel
 
 1. push the repo and import it in vercel.
 2. set **root directory** to `online`.
 3. keep the framework as next.js. `vercel.json` sets the build command to `npm run build` and the output to `out`. do not change the build command, because it adds the content security policy.
-4. deploy. the security headers come from `vercel.json`.
+4. for sync, add the environment variable `NEXT_PUBLIC_SYNC_URL` with your worker's address, and put this site's address in the worker's `ALLOWED_ORIGINS`.
+5. deploy. the security headers come from `vercel.json`. after changing the variable, deploy again.
 
 ## if you see a blank page
 
@@ -49,7 +60,7 @@ npm run test:cross # python <-> typescript (needs the offline virtualenv)
 ## differences from offline
 
 - vault files live in the browser, not in a folder you choose. use **export** to save a folder as a file and **add a kevu file** to bring one in.
-- clearing site data deletes the vault. export a copy first.
+- clearing site data deletes the vault. export a copy or turn on sync first.
 - folders are unlocked one after another, so unlocking many folders takes a few seconds each.
 - opening the vault in a second tab locks the first one, so the tabs never overwrite each other.
 - files that ask for more than 1 gb of memory to unlock are refused, because a browser tab cannot give that much.
