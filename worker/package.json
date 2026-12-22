@@ -11,10 +11,12 @@
     "deploy": "wrangler deploy && wrangler d1 migrations apply KEVU_D1_DB --remote",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc --noEmit && tsc --noEmit -p tests",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check": "tsx scripts/check.ts"
   },
   "devDependencies": {
     "@types/node": "22.19.0",
+    "tsx": "^4.23.16",
     "typescript": "5.9.3",
     "vitest": "5.1.2",
     "wrangler": "^4.176.2"
