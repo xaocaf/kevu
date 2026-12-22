@@ -12,6 +12,7 @@
     deletedFolders: [],
     items: [],
     settings: { theme: 'ink', lockMinutes: 5, folder: '' },
+    sync: { on: false, url: '', lastSync: null, masterOk: false },
     route: { sec: 'vault' },
     stack: [],
     q: '',
@@ -29,6 +30,9 @@
   const root = $('#app');
   const overlay = $('#overlay');
 
+  /** Requests that can change what other devices should see. */
+  const SYNCED = new Set(['item', 'folder', 'trash', 'import', 'master']);
+
   async function api(path, body, apply = true) {
     let data;
     try {
@@ -42,6 +46,7 @@
       data = { ok: false, error: "kevu isn't responding. Close the window and open it again." };
     }
     if (apply) applyState(data);
+    if (data.ok && SYNCED.has(path.split('/')[0])) sync.changed();
     return data;
   }
 
@@ -52,7 +57,9 @@
       S.folders = data.folders || [];
       S.deletedFolders = data.deletedFolders || [];
       S.items = data.items || [];
-      if (wasOpen && S.status !== 'open') resetNav();
+      if (data.sync) S.sync = data.sync;
+      if (wasOpen && S.status !== 'open') { resetNav(); sync.locked(); }
+      if (!wasOpen && S.status === 'open') sync.unlocked();
     }
     if (data.settings) applySettings(data.settings);
     if (data.autoLocked) toast(lockedAfterText());
@@ -164,6 +171,15 @@
     alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
     refresh: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    cloudUp: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.02A4 4 0 0 1 17.5 18.5M12 20.5v-8M9 15l3-3 3 3',
+    cloudDown: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.02A4 4 0 0 1 17.5 18.5M12 12v8.5M9 17.5l3 3 3-3',
+    cloudCheck: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.02A4 4 0 0 1 17.5 18.5zM9.3 13.6l2 2 3.6-3.8',
+    cloudOff: 'M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.02A4 4 0 0 1 17.5 18.5zM4 4l16 16',
+    devices: 'M3.5 5.5h13v9h-13zM7 18.5h5M10 14.5v4M15.5 10.5h5v9h-5z',
+    paste: 'M8.5 5H6v15.5h12V5h-2.5M9 3.5h6v3H9z',
+    file: 'M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8zM14 3.5V8h4.5',
+    download: 'M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14',
+    unplug: 'M9 3.5v4M15 3.5v4M6.5 7.5h11v3a5.5 5.5 0 0 1-11 0zM12 16v4.5',
     grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   };
   const LOGO = 'M24 85V60.871l31.746 27.211 30.785-65.968 2.114-4.53-9.061-4.229-27.33 58.563L26.683 50l30.571-26.204 3.796-3.254-6.508-7.592L24 39.129V15H14v70z';
@@ -438,9 +454,13 @@
     const keep = active && active.id ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
     const keepRow = !keep && active && active.matches('.tr-main, .m-nav') && active.closest('[data-key]');
 
-    if (S.status !== 'open') {
+    if (S.status === 'setup' || sync.welcomeActive()) {
       shell = null;
-      root.replaceChildren(S.status === 'setup' ? setupScreen() : unlockScreen());
+      const welcome = sync.welcome();
+      if (root.firstElementChild !== welcome) root.replaceChildren(welcome);
+    } else if (S.status !== 'open') {
+      shell = null;
+      root.replaceChildren(unlockScreen());
     } else {
       const mode = MOBILE.matches ? 'mobile' : 'desktop';
       if (!shell || shell.mode !== mode) {
@@ -462,6 +482,7 @@
     }
     overlay.replaceChildren(...[S.menu && menuEl(), S.modal && modalEl()].filter(Boolean));
     S.pop = null;
+    sync.hold(!!S.route.edit);
 
     const restore = keep && document.getElementById(keep.id);
     if (restore && !moveFocus) {
@@ -525,32 +546,6 @@
           S.error ? h('p', { class: 'unlock-error', role: 'alert' }, S.error) : null)));
   }
 
-  function setupScreen() {
-    const a = pwField('new-master', 'Master password', 'new-password');
-    a.querySelector('input').setAttribute('data-autofocus', '');
-    const b = pwField('new-master-2', 'Type it again', 'new-password');
-    const btn = h('button', { class: 'btn primary wide', type: 'submit' }, 'Create vault');
-    const form = h('form', {
-      class: 'gate-form',
-      onsubmit: async (e) => {
-        e.preventDefault();
-        const p1 = $('#new-master').value, p2 = $('#new-master-2').value;
-        if (p1 !== p2) { S.error = "The two passwords don't match."; render(true); return; }
-        btn.classList.add('loading'); btn.disabled = true;
-        const data = await api('setup', { password: p1 });
-        S.error = data.ok ? '' : data.error;
-        if (data.ok) resetNav();
-        render(true);
-      },
-    }, a, b, S.error ? h('p', { class: 'error', role: 'alert' }, S.error) : null, btn);
-    return h('div', { class: 'gate' },
-      h('div', { class: 'gate-inner centered' },
-        h('div', { class: 'gate-mark' }, icon('logo')),
-        h('h1', { class: 'gate-title' }, 'Choose a master password'),
-        h('p', { class: 'muted gate-text' }, 'You’ll type it each time you open kevu. It can’t be recovered, so keep it somewhere safe.'),
-        form));
-  }
-
   const NAV = [
     { sec: 'vault', label: 'Vault', icon: 'vault' },
     { sec: 'favorites', label: 'Favorites', icon: 'star' },
@@ -593,6 +588,7 @@
 
     const search = searchBox(false);
     const top = h('div', { class: 'topbar' }, search,
+      sync.badge('square'),
       ib('plus', 'Add', (e) => addMenu(e.currentTarget), 'square'),
       ib('lock', 'Lock', lockNow, 'square'));
     const content = h('div', { class: 'content' });
@@ -628,7 +624,7 @@
         if (key === 'home') {
           head.replaceChildren(
             h('span', { class: 'side-logo' }, icon('logo'), h('span', { class: 'wordmark' }, 'kevu')),
-            h('span', { class: 'm-head-actions' }, ib('search', 'Search', () => go({ sec: 'home', search: true })), ib('lock', 'Lock', lockNow)));
+            h('span', { class: 'm-head-actions' }, sync.badge(), ib('search', 'Search', () => go({ sec: 'home', search: true })), ib('lock', 'Lock', lockNow)));
         } else if (key === 'search') {
           head.replaceChildren(searchBox(true),
             h('button', { class: 'btn quiet small', type: 'button', onclick: () => { S.q = ''; back(); } }, 'Cancel'));
@@ -1209,12 +1205,15 @@
         const formEl = e.currentTarget;
         const cur = $('#m-cur').value, n1 = $('#m-new').value, n2 = $('#m-new2').value;
         if (n1 !== n2) { toast("The two new passwords don't match."); return; }
-        const data = await act('master', { current: cur, new: n1 }, 'Master password changed.', submit);
-        if (data && data.ok) formEl.reset();
+        const data = await act('master', { current: cur, new: n1, phrase: S.sync.on ? $('#m-sync-phrase').value : '' }, 'Master password changed.', submit);
+        if (!data || !data.ok) return;
+        if (data.note) toast(data.note);
+        formEl.reset();
       },
     }, pwField('m-cur', 'Current master password', 'current-password'),
       pwField('m-new', 'New master password', 'new-password'),
       pwField('m-new2', 'New master password again', 'new-password'),
+      S.sync.on && h('input', { class: 'field', id: 'm-sync-phrase', type: 'text', 'aria-label': 'Sync phrase for cloud update', placeholder: 'Sync phrase, to update the cloud', autocomplete: 'off', spellcheck: 'false' }),
       h('div', { class: 'form-actions' }, submit));
 
     const group = (title, text, ...body) => h('section', { class: 'set' },
@@ -1222,6 +1221,7 @@
       h('div', { class: 'set-body' }, body));
 
     return h('div', null, pageHead('Settings'),
+      group('Cloud sync', 'An encrypted copy for all your devices.', sync.panel()),
       group('Look', null, h('div', { class: 'swatches' }, swatch('ink', 'Ink'), swatch('fog', 'Fog'))),
       group('Lock after', 'kevu locks itself when you leave it alone this long.',
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Lock after' }, [1, 5, 15].map((m) => h('button', {
@@ -1330,6 +1330,26 @@
     run: (password, btn) => act('folder/convert', { file: f.file, password }, 'Unlocked. It now opens with your master password.', btn),
   });
 
+  /** Sync changed the vault. Lists update in place; settings, menus and dialogs are left alone. */
+  function showSynced(data) {
+    if (pending || S.busy) return; // the change in progress brings the new state with it
+    const seen = () => JSON.stringify([S.status, S.folders, S.deletedFolders, S.items]);
+    const before = seen();
+    applyState(data);
+    if (seen() === before) return;
+    if (S.status === 'open' && (S.route.edit || S.route.sec === 'settings' || S.modal || S.menu)) return;
+    render(S.status !== 'open');
+  }
+
+  /** The form was opened while a sync was writing: show the newer item before anything is typed. */
+  function held(data) {
+    const edit = S.route.edit;
+    if (!edit || !edit.id || !data.ok) return;
+    const before = JSON.stringify(findItem(edit.file, edit.id));
+    applyState(data);
+    if (S.route.edit === edit && JSON.stringify(findItem(edit.file, edit.id)) !== before) render(true);
+  }
+
   let lastActive = Date.now();
   let lastPing = Date.now();
   ['pointerdown', 'keydown', 'wheel', 'pointermove'].forEach((ev) =>
@@ -1391,6 +1411,15 @@
       S.stack = S.stack.filter((r) => r.sec !== 'home');
     }
     render();
+  });
+
+  const sync = window.kevuSync({
+    h, ib, icon, pwField, toast, api, S,
+    showSynced, held,
+    ready: () => !S.route.edit && !S.modal && !S.busy && !pending && !drag,
+    settings: () => section('settings'),
+    openVault: () => { resetNav(); render(true); },
+    chooseFolder: () => act('location', {}),
   });
 
   (async () => {
