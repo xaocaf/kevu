@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kevu-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // No database_id: wrangler finds the database by name in your account.
+  "d1_databases": [
+    { "binding": "KEVU_D1_DB", "database_name": "KEVU_D1_DB", "migrations_dir": "migrations" }
+  ],
+  // Per minute and Cloudflare location. Keys are the client address or the vault.
+  "ratelimits": [
+    { "name": "LIMIT_CREATE", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIMIT_JOIN", "namespace_id": "4102", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMIT_UPLOAD", "namespace_id": "4103", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LIMIT_REQUEST", "namespace_id": "4104", "simple": { "limit": 300, "period": 60 } }
+  ],
+  "vars": {
+    // Websites that may use this API, separated by commas. The desktop app needs no entry.
+    "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:4173",
+    // Sized for the free plan (500 MB per database, 100,000 row writes a day). Raise them on a paid plan.
+    "MAX_VAULT_BYTES": 26214400,
+    "MAX_DB_BYTES": 450000000,
+    "MAX_UPLOADS_PER_DAY": 500,
+    "MAX_NEW_VAULTS_PER_DAY": 200
+  },
+  // Request logs would include addresses and headers, so only our own error lines are kept.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}

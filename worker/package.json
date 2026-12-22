@@ -1,0 +1,22 @@
+{
+  "name": "kevu-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler d1 migrations apply KEVU_D1_DB --local && wrangler dev --port 8787",
+    "deploy": "wrangler deploy && wrangler d1 migrations apply KEVU_D1_DB --remote",
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit && tsc --noEmit -p tests",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "^4.176.2"
+  }
+}
