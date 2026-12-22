@@ -16,16 +16,29 @@ next-env.d.ts
 *.tsbuildinfo
 npm-debug.log*
 
+# cloudflare worker
+.wrangler/
+.dev.vars*
+worker-configuration.d.ts
+
 # vercel and secrets
 .vercel/
 .env
 .env.*
+kevu-sync-phrase*.txt
 
 # real vaults and their side folders. never commit these.
 saved_files/
 .trash/
 .backups/
 .kevu-order.json
+*.kevu
+*.db
+*.db-*
+*.sqlite*
+
+# local work
+build/
 
 # editors and operating system
 .idea/
