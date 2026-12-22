@@ -2,15 +2,15 @@
 
 <img src="offline/gui/static/kevu-mark.svg" width="56" alt="kevu">
 
-a password manager in two versions that share one encrypted file format, with optional encrypted sync between them.
+an encrypted password manager for desktop and web, with optional end-to-end encrypted sync.
 
-| version | what it is | folder |
+| part | what it is | folder |
 |---|---|---|
 | offline | desktop app (python + qt window). vaults are files on your disk. | [`offline/`](offline) |
 | online | web app (typescript, deployable on vercel). everything is encrypted in your browser. | [`online/`](online) |
 | worker | optional sync api (cloudflare worker and d1). it only ever holds encrypted data. | [`worker/`](worker) |
 
-a vault made by one version opens in the other. the format is described in [`docs/FORMAT.md`](docs/FORMAT.md) and checked against the shared fixtures in [`test-vectors/`](test-vectors).
+the desktop and web apps open the same vaults. the format is described in [`docs/FORMAT.md`](docs/FORMAT.md) and checked against the shared fixtures in [`test-vectors/`](test-vectors).
 
 ## security in short
 
@@ -19,7 +19,7 @@ a vault made by one version opens in the other. the format is described in [`doc
 - encryption and decryption happen only on your device. no password, key or plaintext is ever sent to a server.
 - sync is off until you turn it on. it sends encrypted files only, and needs both a sync phrase and the master password to read them back. details in [`docs/SECURITY.md`](docs/SECURITY.md).
 
-see each version's readme for details.
+see each folder's readme for details.
 
 ## set up
 
