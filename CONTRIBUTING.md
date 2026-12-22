@@ -4,16 +4,7 @@ one repository, two apps (`offline/` and `online/`) that share one file format, 
 
 ## branches
 
-- `main` is stable and releasable. nothing is developed directly on it except repo-wide changes (docs, readmes, shared folders).
-- `dev/offline` is where the offline app is developed.
-- `dev/online` is where the online app is developed.
-
-work on the branch of the version you are changing. when it is ready, merge it into `main`. keep the dev branches up to date by merging `main` back into them.
-
-```bash
-git switch dev/online
-git merge main
-```
+`main` is the only long-lived branch and stays releasable. for bigger changes, work on a short-lived branch, merge it into `main` when the checks below pass, then delete it.
 
 ## commits
 
