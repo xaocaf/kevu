@@ -6,8 +6,10 @@ from functools import wraps
 import webview
 from flask import Flask, jsonify, render_template, request
 
-from core import store
+from core import envelope, store
+from core.cloud import clean_url
 from core.store import Library, LibraryError, WeakPassword
+from core.sync import MASTER_MIN, Sync
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 GUI_DIR = os.path.join(BASE_DIR, "gui")
@@ -19,7 +21,8 @@ SETTINGS_PATH = os.path.join(CONFIG_DIR, "settings.json")
 THEMES = ("ink", "fog")
 LOCK_CHOICES = (1, 5, 15)
 SECTIONS = ("vault", "favorites", "categories", "trash")
-DEFAULT_SETTINGS = {"theme": "ink", "lock_minutes": 5, "folder": None, "nav_order": [], "cat_order": []}
+DEFAULT_SETTINGS = {"theme": "ink", "lock_minutes": 5, "folder": None, "nav_order": [], "cat_order": [],
+                    "sync_url": ""}
 
 
 def clean_order(value, allowed) -> list:
@@ -52,6 +55,7 @@ def load_settings() -> dict:
         settings["folder"] = default_folder()
     settings["nav_order"] = clean_order(settings["nav_order"], SECTIONS)
     settings["cat_order"] = clean_order(settings["cat_order"], store.CATEGORIES)
+    settings["sync_url"] = clean_url(settings["sync_url"]) or ""
     return settings
 
 
@@ -66,6 +70,7 @@ def save_settings(settings: dict) -> None:
 settings = load_settings()
 os.makedirs(settings["folder"], exist_ok=True)
 library = Library(settings["folder"], lock_after_seconds=settings["lock_minutes"] * 60)
+sync = Sync(library, CONFIG_DIR)
 
 server = Flask(__name__, static_folder=STATIC_DIR, template_folder=GUI_DIR)
 server.config["SEND_FILE_MAX_AGE_DEFAULT"] = 1
@@ -90,7 +95,8 @@ def api(function):
             result.setdefault("ok", True)
             if locked_now:
                 result["autoLocked"] = True
-            library.touch()
+            if data.get("background") is not True:  # automatic sync must not keep the vault open
+                library.touch()
             return jsonify(result)
         except WeakPassword as e:
             return jsonify({"ok": False, "error": str(e).capitalize() + "."})
@@ -112,10 +118,12 @@ def state() -> dict:
         "settings": {"theme": settings["theme"], "lockMinutes": settings["lock_minutes"],
                      "folder": settings["folder"], "navOrder": settings["nav_order"],
                      "catOrder": settings["cat_order"]},
+        "sync": {"on": sync.enabled, "url": settings["sync_url"], "lastSync": sync.last_sync,
+                 "masterOk": len(library.master or "") >= MASTER_MIN},
     }
 
 
-def _dialog(kind):
+def _dialog(kind, **options):
     if not webview.windows:
         raise LibraryError("File pickers only work inside the kevu window.")
     dialog_types = getattr(webview, "FileDialog", None)
@@ -123,7 +131,7 @@ def _dialog(kind):
         kind = getattr(dialog_types, kind)
     else:
         kind = getattr(webview, kind + "_DIALOG")
-    result = webview.windows[0].create_file_dialog(kind)
+    result = webview.windows[0].create_file_dialog(kind, **options)
     if not result:
         return None
     path = result[0] if isinstance(result, (list, tuple)) else result
@@ -237,8 +245,78 @@ def api_import(data):
 @server.route("/api/master", methods=["POST"])
 @api
 def api_master(data):
-    library.change_master(data.get("current", ""), data.get("new", ""))
-    return state()
+    note = sync.change_master(data.get("current", ""), data.get("new", ""), data.get("phrase", ""))
+    return {"note": note, **state()}
+
+
+def _remember_url(url) -> None:
+    settings["sync_url"] = clean_url(url) or ""
+    save_settings(settings)
+
+
+def _sync_connect(data):
+    sync.connect(data.get("url", ""), data.get("phrase", ""), create=data.get("create") is True)
+    _remember_url(data.get("url", ""))
+
+
+def _sync_find(data):
+    count = sync.find(data.get("url", ""), data.get("phrase", ""))
+    _remember_url(data.get("url", ""))
+    return {"count": count}
+
+
+def _sync_hold(data):
+    with library._lock:  # waits for a change that is being written right now
+        sync.hold = data.get("hold") is True
+
+
+def _sync_replace(data):
+    phrase, deleted = sync.replace_phrase(data.get("phrase", ""), data.get("password", ""))
+    return {"phrase": phrase, "oldDeleted": deleted}
+
+
+def _sync_save_phrase(data):
+    phrase = data.get("phrase", "")
+    envelope.derive_keys(phrase)
+    path = _dialog("SAVE", save_filename="kevu-sync-phrase.txt")
+    if not path:
+        return {"cancelled": True}
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(phrase + "\n")
+
+
+def _sync_open_phrase(data):
+    path = _dialog("OPEN")
+    if not path:
+        return {"cancelled": True}
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        return {"text": fh.read(4096)}
+
+
+SYNC_ACTIONS = {
+    "run": lambda d: {"result": sync.run(d.get("cloudPassword") or None)},
+    "connect": _sync_connect,
+    "disconnect": lambda d: sync.disconnect(),
+    "find": _sync_find,
+    "restore": lambda d: sync.restore(d.get("password", "")),
+    "hold": _sync_hold,
+    "devices": lambda d: {"devices": sync.devices()},
+    "revoke": lambda d: sync.revoke(d.get("id", "")),
+    "replace": _sync_replace,
+    "delete": lambda d: sync.delete_cloud(d.get("phrase", ""), d.get("password", "")),
+    "save-phrase": _sync_save_phrase,
+    "open-phrase": _sync_open_phrase,
+}
+
+
+@server.route("/api/sync/<action>", methods=["POST"])
+@api
+def api_sync(data, action):
+    if action not in SYNC_ACTIONS:
+        raise LibraryError("Unknown action.")
+    result = SYNC_ACTIONS[action](data) or {}
+    return {**result, **state()}
 
 
 @server.route("/api/settings", methods=["POST"])
