@@ -18,8 +18,8 @@
     { "name": "LIMIT_REQUEST", "namespace_id": "4104", "simple": { "limit": 300, "period": 60 } }
   ],
   "vars": {
-    // Websites that may use this API, separated by commas. The desktop app needs no entry.
-    "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:4173",
+    // Change this to your website. Several are separated by commas. The desktop app needs no entry.
+    "ALLOWED_ORIGINS": "https://kevu.vercel.app",
     // Sized for the free plan (500 MB per database, 100,000 row writes a day). Raise them on a paid plan.
     "MAX_VAULT_BYTES": 26214400,
     "MAX_DB_BYTES": 450000000,

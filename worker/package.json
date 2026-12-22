@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "wrangler d1 migrations apply KEVU_D1_DB --local && wrangler dev --port 8787",
+    "dev": "wrangler d1 migrations apply KEVU_D1_DB --local && wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://localhost:3000,http://localhost:4173",
     "deploy": "wrangler deploy && wrangler d1 migrations apply KEVU_D1_DB --remote",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc --noEmit && tsc --noEmit -p tests",
