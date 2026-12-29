@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import webbrowser
 from functools import wraps
@@ -11,7 +12,7 @@ from core.cloud import clean_url
 from core.store import Library, LibraryError, WeakPassword
 from core.sync import MASTER_MIN, Sync
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 GUI_DIR = os.path.join(BASE_DIR, "gui")
 STATIC_DIR = os.path.join(GUI_DIR, "static")
 
@@ -35,7 +36,12 @@ DEV_URL = "https://xaocaf.github.io"
 
 
 def default_folder() -> str:
-    return os.environ.get("KEVU_LIBRARY") or os.path.join(BASE_DIR, "saved_files")
+    if os.environ.get("KEVU_LIBRARY"):
+        return os.environ["KEVU_LIBRARY"]
+    if getattr(sys, "frozen", False):
+        base = os.environ.get("APPDATA") or os.path.expanduser("~")
+        return os.path.join(base, "kevu", "saved_files")
+    return os.path.join(BASE_DIR, "saved_files")
 
 
 def load_settings() -> dict:
@@ -387,12 +393,24 @@ def fix_qt_clipboard():
     page_cls.__init__ = patched_init
 
 
+def webview_data_dir():
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    path = os.path.join(base, "kevu", "webview")
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
 def main():
-    fix_qt_clipboard()
+    gui = "edgechromium" if sys.platform == "win32" else "qt"
+    if gui == "qt":
+        fix_qt_clipboard()
     webview.create_window("kevu", server, width=900, height=900, min_size=(360, 480),
                           maximized=True,
                           background_color="#0A0A0A" if settings["theme"] == "ink" else "#E9E9E9")
-    webview.start(gui="qt")
+    if gui == "edgechromium":
+        webview.start(gui=gui, private_mode=False, storage_path=webview_data_dir())
+    else:
+        webview.start(gui=gui)
 
 
 if __name__ == "__main__":
